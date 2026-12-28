@@ -1,5 +1,5 @@
 """The eleven projectiles + physically-reshaping morph between consecutive ones."""
-from lib import *
+from lib import *; import scans as SC
 
 # ---------- shared material recipes
 def m_steel(col=(0.55,0.56,0.58),rough=0.3,scr=1.0,scale=6):
@@ -58,11 +58,13 @@ def m_paint(col,rough=.38,metal=.0,sx=3,sy=1.3,wear=.5,var=.12,extra=None):
     def fn(n):
         p=n.obj(); f,r=panel(n,p,sx,sy); a=n.noise(p,3,9,.68); st=n.noise(n.scale(p,(.8,9,9)),3,7,.65)
         c=col(n) if callable(col) else n.mix(0.0,col,col)
+        s=n.sep(p); th=n.math('ARCTAN2',s[2],s[1]); bw=n('ShaderNodeTexBrick',dict(offset=.5),Vector=n('ShaderNodeCombineXYZ',_0=n.math('MULTIPLY',s[0],sx),_1=n.math('MULTIPLY',th,sy)).outputs[0],Scale=1.0,Mortar_Size=.050,Mortar_Smooth=0.0,Brick_Width=1.0,Row_Height=.5).outputs['Fac']
+        riv=n.math('MULTIPLY',n.math('MULTIPLY',bw,n.math('SUBTRACT',1.0,f)),n.rng(n.math('MULTIPLY',n.math('COSINE',n.math('MULTIPLY',s[0],2*math.pi*22)),n.math('COSINE',n.math('MULTIPLY',th,math.pi*2*6))),.72,.88)); wav=n.noise(n.scale(p,(2.2,3,3)),2.0,2,.4); sm=SC.tx(n,'blue_metal_plate','r',n.scale(p,(.9,.9,.9)))
         c=n.mix(n.math('MULTIPLY',r,var),c,(0,0,0)); c=n.mix(n.math('MULTIPLY',n.rng(st,.48,.75),.55*wear),c,(.03,.026,.022))
         chip=n.math('MULTIPLY',n.rng(n.noise(p,22,8,.75),.66,.70),wear); c=n.mix(chip,c,(.5,.5,.5)); c=n.mix(n.math('MULTIPLY',f,.5),c,(.03,.03,.03))
         if extra: c=extra(n,c)
-        ro=n.math('ADD',n.math('MULTIPLY',st,.25),n.math('MULTIPLY_ADD',r,.10,rough-.12))
-        return n.bsdf(c,ro,n.math('MAXIMUM',chip,metal),n.bump(n.math('MULTIPLY',f,-1.0),.6,.012),Coat_Weight=.15,Coat_Roughness=.2)
+        c=n.mix(n.math('MULTIPLY',riv,.30),c,(.05,.05,.05)); ro=n.math('ADD',n.math('MULTIPLY_ADD',sm,.30,-.12),n.math('ADD',n.math('MULTIPLY',st,.22),n.math('MULTIPLY_ADD',r,.10,rough-.12)),clamp=True)
+        return n.bsdf(c,ro,n.math('MAXIMUM',chip,metal),n.bump(n.math('ADD',n.math('MULTIPLY_ADD',riv,.35,n.math('MULTIPLY',f,-1.0)),n.math('MULTIPLY',wav,.55)),.6,.012),Coat_Weight=.15,Coat_Roughness=.2)
     return fn
 
 m_glass=lambda n: n.bsdf((.012,.017,.022),.04,0,Coat_Weight=1.0,Coat_Roughness=.02)
@@ -254,8 +256,8 @@ def starship():
     v,f=ico(4); g.add([(q[0]*.40+1.42-.12*q[2],q[1]*.15,q[2]*.075+.135) for q in v],f,m=4,app=1)
     def win(n,c): return c
     def hull(n):
-        p=n.obj(); f,r=panel(n,p,5.5,3.5,.37,.02); f2,r2=panel(n,p,13,8,.6,.02); a=n.noise(p,2.5,8,.65); c=n.mix(r,(.40,.43,.48),(.29,.32,.37)); c=n.mix(n.math('MULTIPLY',n.rng(r2,.93,.95),.55),c,(.045,.05,.058)); c=n.mix(n.math('MULTIPLY',n.rng(a,.55,.8),.10),c,(.12,.12,.13))
-        c=n.mix(n.math('MAXIMUM',n.math('MULTIPLY',f,.8),n.math('MULTIPLY',f2,.16)),c,(.01,.01,.012)); sh=n.bsdf(c,n.math('MULTIPLY_ADD',r2,.10,.24),.70,n.bump(n.math('MULTIPLY_ADD',r2,.05,n.math('MULTIPLY',f,-1.0)),.35,.012),Coat_Weight=.2)
+        p=n.obj(); f,r=panel(n,p,5.5,3.5,.37,.02); f2,r2=panel(n,p,13,8,.6,.02); a=n.noise(p,2.5,8,.65); c=n.mix(r,(.50,.53,.58),(.38,.41,.46)); c=n.mix(n.math('MULTIPLY',n.rng(r2,.93,.95),.55),c,(.045,.05,.058)); c=n.mix(n.math('MULTIPLY',n.rng(a,.55,.8),.10),c,(.12,.12,.13))
+        c=n.mix(n.math('MAXIMUM',n.math('MULTIPLY',f,.8),n.math('MULTIPLY',f2,.16)),c,(.01,.01,.012)); sh=n.bsdf(c,n.math('MULTIPLY_ADD',r2,.12,.28),.70,n.bump(n.math('MULTIPLY_ADD',r2,.05,n.math('MULTIPLY',f,-1.0)),.35,.012),Coat_Weight=.2)
         w=n.math('MULTIPLY',n.rng(n.sep(n('ShaderNodeTexWhiteNoise',Vector=n.vmath('FLOOR',n.scale(p,(34,1,34)))).outputs['Color'])[0],.86,.87),n.math('MULTIPLY',n.rng(n.math('ABSOLUTE',n.math('SUBTRACT',n.sep(p)[2],.02)),.055,.05,smooth=False),n.math('MULTIPLY',n.rng(n.math('FLOORED_MODULO',n.math('MULTIPLY',n.sep(p)[0],34.0),1.0),.45,.5),n.rng(n.math('FLOORED_MODULO',n.math('MULTIPLY',n.sep(p)[2],34.0),1.0),.45,.5))))
         return n.adds(sh,n.emit((1,.72,.42),n.math('MULTIPLY',w,7.0)))
     return g,[hull,m_steel((.22,.23,.25),.35),m_glow((.25,.60,1.0),40.0),m_glow((.2,.65,1.0),9.0),lambda n:n.bsdf((.01,.02,.035),.03,.3,Coat_Weight=1.0,Coat_Roughness=.01)],L,prof(P)

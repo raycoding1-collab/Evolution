@@ -19,14 +19,14 @@ for i,nm in enumerate(TL.ORDER):
         need.append((nm,H.Hero(nm,hr,p if p and TL.MORPH[(p,nm)][1]>T0 else None,n if n and TL.MORPH[(nm,n)][0]<T1 else None,TL.COOL.get((p,nm),False),TL.COOL.get((nm,n),False)),b,e))
 names=[x[0] for x in need]; extras=[]
 OR=[(0,(1,.80,.46)),(.18,(1,.52,.13)),(1,(.85,.17,.02))]; BL=[(0,(.75,.9,1)),(.25,(.18,.45,1)),(1,(.05,.12,.9))]
-def flame(nm,x,r0,r1,l,cols,st,yz=(0,0),sh=0,core=True):
-    m=mat('fl_'+nm+str(len(extras)),H.m_flame(cols,st,1.5,sh),False); o=H.flame_cone('fl',hr,x,r0,r1,l,m,yz); extras.append((nm,o,[m]))
+def flame(nm,x,r0,r1,l,cols,st,yz=(0,0),sh=0,core=True,pw=1.5):
+    m=mat('fl_'+nm+str(len(extras)),H.m_flame(cols,st,pw,sh),False); o=H.flame_cone('fl',hr,x,r0,r1,l,m,yz); extras.append((nm,o,[m]))
     if core: m2=mat('fc_'+nm+str(len(extras)),H.m_flame([(0,(1,1,1)),(1,cols[1][1])],st*1.6,2.4,sh),False); o=H.flame_cone('fc',hr,x,r0*.75,r1*.5,l*.55,m2,yz); extras.append((nm,o,[m2]))
 L_=[]
 def elight(nm,x,e,c,yz=(0,0),r=.2): o=light('POINT',(x,*yz),0,c,r,hr); L_.append((nm,o,e))
 if 'v2' in names: flame('v2',-2.25,.17,.30,3.4,OR,4.2); elight('v2',-3.0,260,(1,.5,.2))
 if 'jet' in names: [flame('jet',-2.45,.105,.085,1.9,[(0,(.85,.8,1)),(.2,(.45,.42,1)),(.6,(1,.35,.16)),(1,(.8,.1,.02))],7,(y,0),22) for y in(.17,-.17)]; elight('jet',-3.0,150,(1,.55,.35))
-if 'moon' in names: flame('moon',-3.0,.29,.72,6.0,OR,1.5); flame('moon',-3.0,.25,.40,3.2,OR,2.4); elight('moon',-3.6,500,(1,.55,.25))
+if 'moon' in names: flame('moon',-2.98,.22,1.25,11.0,OR,.55,core=False,pw=2.6); flame('moon',-2.98,.21,.55,5.0,OR,1.1,core=False,pw=2.2); [flame('moon',-3.02,.09,.13,1.5,OR,7,(y,z),16) for y,z in((0,0),(.17,.17),(-.17,.17),(.17,-.17),(-.17,-.17))]; elight('moon',-3.6,500,(1,.55,.25))
 if 'ship' in names: [flame('ship',-2.72,r,r*.7,l,BL,6,(y,.02 if y else 0)) for y,r,l in((.62,.125,2.4),(-.62,.125,2.4),(0,.18,3.0))]; elight('ship',-3.1,320,(.3,.6,1))
 prop=H.prop_blades(hr) if 'ww2' in names else None
 spk=H.sparks(rig,1,1000); mg=light('POINT',(0,0,.0),0,(1,.45,.15),.25,rig)
@@ -51,6 +51,7 @@ for ob in bpy.data.objects:
 Ls={n:H._cache[n][2] if n in H._cache else None for n in TL.ORDER}
 def ln(n): return next((x[1].L for x in need if x[0]==n),None) or H.HERO[n]()[2]
 s.cycles.denoising_prefilter='ACCURATE'
+import scans; scans.bind_camera(cam)
 print('BUILD',SC,round(time.time()-t_,1),flush=True)
 for f in fr:
     p=f'{OUT}/{SC}/{f:04d}'+('.png' if png else '.exr')

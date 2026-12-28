@@ -166,7 +166,9 @@ def mat(name, fn, fog=True, post=None, disp=False):
     n('ShaderNodeOutputMaterial',Surface=sh); return m
 
 def fogcolor(n,dirv):
-    F=FOG; d=n.math('MAXIMUM',n.vmath('DOT_PRODUCT',dirv,tuple(F['sundir'])),0.0)
+    F=FOG
+    if 'fn' in F: return F['fn'](n,dirv)
+    d=n.math('MAXIMUM',n.vmath('DOT_PRODUCT',dirv,tuple(F['sundir'])),0.0)
     a=n.math('POWER',d,F.get('p1',6.0)); b=n.math('POWER',d,F.get('p2',60.0))
     c=n.mix(n.math('MULTIPLY',a,F.get('w1',0.8)),F['col'],F['sun'])
     return n.mix(n.math('MULTIPLY',b,F.get('w2',0.6)),c,F.get('sun2',F['sun']))
@@ -216,7 +218,7 @@ def light(kind,loc,energy,color=(1,1,1),size=1.0,parent=None,target=(0,0,0)):
 def setup(scene,w=1600,h=670,spp=24):
     r=scene.render; r.engine='CYCLES'; c=scene.cycles; c.device='CPU'; c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=0.06; c.adaptive_min_samples=max(4,spp//3)
     c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='FAST'
-    c.max_bounces=3; c.diffuse_bounces=1; c.glossy_bounces=2; c.transmission_bounces=3; c.transparent_max_bounces=8; c.use_fast_gi=False; c.blur_glossy=.5; c.volume_bounces=0
+    c.max_bounces=3; c.diffuse_bounces=1; c.glossy_bounces=2; c.transmission_bounces=3; c.transparent_max_bounces=40; c.use_fast_gi=False; c.blur_glossy=.5; c.volume_bounces=0
     c.caustics_reflective=False; c.caustics_refractive=False; c.sample_clamp_indirect=4; c.sample_clamp_direct=30; c.use_light_tree=True
     r.use_persistent_data=True; r.resolution_x=w; r.resolution_y=h; r.resolution_percentage=100; r.fps=24
     r.use_motion_blur=True; r.motion_blur_shutter=0.36

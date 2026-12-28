@@ -32,7 +32,15 @@ def zoomblur(x,k,n=14):
     h,w=x.shape[:2]; yy,xx=np.mgrid[0:h,0:w]; o=np.zeros_like(x); cy,cx=h*.55,w*.5
     for i in range(n): s=1-k*i/n; o+=x[np.clip((cy+(yy-cy)*s).astype(int),0,h-1),np.clip((cx+(xx-cx)*s).astype(int),0,w-1)]
     return o/n
-EXP=dict(open1=1.0,openf=1.15,open2=1.15,open3=1.2,end=1.15,savanna=1.05,medieval=1.25,sea=1.15,industry=1.1,clouds=1.05,city=1.1,orbit=.92)
+EXP=dict(open1=.95,openf=1.0,open2=1.05,open3=1.0,end=.88,savanna=.95,medieval=1.08,sea=1.05,industry=1.0,clouds=.86,city=.98,orbit=.88)
+GRADE={'savanna':((1.03,1.0,.95),1.06),'medieval':((.99,.98,1.03),1.05),'sea':((.96,1.0,1.03),.96),'industry':((1.02,.99,.99),1.04),'clouds':((1.01,1.0,1.0),1.05),'city':((.98,1.0,1.03),1.02),'orbit':((1,1,1),1.0)}
+for k_ in('open1','openf','open2','open3'): GRADE[k_]=GRADE['savanna']
+GRADE['end']=((1.0,.985,1.02),1.03)
+def grade(sc,f):
+    if sc!='flight': g=GRADE[sc]; return np.array(g[0]),g[1]
+    T=f/TL.FPS; w,s=np.array(GRADE[ORD[0]][0]),GRADE[ORD[0]][1]
+    for i in range(1,len(ORD)): t=TL.SCENES[ORD[i]][0]; u=S(t-TL.XF/2,t+TL.XF/2,T); g=GRADE[ORD[i]]; w=w*(1-u)+np.array(g[0])*u; s=s*(1-u)+g[1]*u
+    return w,s
 def expo(sc,f):
     if sc!='flight': return EXP[sc]
     T=f/TL.FPS; v=EXP[ORD[0]]
@@ -63,13 +71,13 @@ for n in range(part*step,len(SEQ),np_*step):
         x=rs(im,W,H) if im.shape[1]!=W else im.copy(); x=np.maximum(x,0)
         lo=rs(np.minimum(im,30),W//3,H//3,'box'); hi=np.maximum(lo-1.1,0); hi=hi*np.minimum(1,9/np.maximum(hi.max(-1,keepdims=True),1e-6))
         q=W/1920; b=blur(hi,3*q,3*q)*.16+blur(hi,11*q,11*q)*.10+blur(hi,34*q,34*q)*.06; st=blur(hi,1.0*q,60*q)*np.array([.55,.75,1.25])*.075
-        x=x+rs(b+st+blur(lo,14*q,14*q)*.018,W,H,'cubic')
+        hal=blur(np.minimum(np.maximum(lo.max(-1,keepdims=True)-.85,0),6),5.5*q,5.5*q)*np.array([1.0,.26,.05])*.075; w_,sat_=grade(sc,f); x=x+rs(b+st+hal+blur(lo,14*q,14*q)*.018,W,H,'cubic'); x=x*w_; lm=(x*np.array([.2126,.7152,.0722])).sum(-1,keepdims=True); x=np.maximum(lm+(x-lm)*sat_,0)
         if fl>0: x=x+np.array([.75,.9,1.2])*14*fl**2
         if sc=='open1': x=x*S(-1,20,f)
         # unsharp for the upscale, lens fringe, vignette
         if im.shape[1]!=W: x=np.maximum(x+.45*(x-blur(x,1.3*q,1.3*q)),0)
         r=rs(x[:,:,:1],W+4,H+2)[1:-1,2:-2]; x=np.concatenate([np.maximum(r,0),x[:,:,1:]],2) if W>1000 else x
-        x=np.ascontiguousarray(x*vig,dtype=np.float32); cpu.applyRGB(x)
+        x=np.ascontiguousarray(x*vig,dtype=np.float32); cpu.applyRGB(x); lm=x.mean(-1,keepdims=True); x=x+(1-lm)**3*lm*np.array([-.045,.004,.050])+lm**2*(1-lm)*np.array([.050,.012,-.045])
         if sc=='end': x=x*(1-S(126,128,f))
     lum=x.mean(-1,keepdims=True); gr=rng.normal(0,1,(H,W,1))*.8+rng.normal(0,.35,(H,W,3)); x=x+gr*.011*(1.15-lum)*(lum>.002)
     o=oiio.ImageBuf(oiio.ImageSpec(W,H,3,oiio.UINT8)); o.set_pixels(oiio.ROI(),np.clip(x+rng.uniform(-.5,.5,x.shape)/255,0,1).astype(np.float32)); o.write(p)

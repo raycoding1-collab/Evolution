@@ -1,5 +1,5 @@
 from worlds import *
-import lib, timeline as TL
+import lib, timeline as TL, scans as SC
 SRC=os.environ.get('PLANET','') if (os:=__import__('os')) else ''
 
 # ================================================================== golden cloudscape: airship, biplanes, then the V2 climbs out
@@ -23,17 +23,15 @@ def biplane(ms):
     return g.obj('biplane',ms)
 def clouds():
     s=bpy.context.scene; rot=1.35; el=.17; sd=Vector((math.cos(el)*math.cos(rot),math.cos(el)*math.sin(rot),math.sin(el)))
-    fogset(D=330,H=45,col=(.44,.44,.56),sun=(1.7,.92,.46),sun2=(3.2,2.2,1.2),sundir=sd,z0=-30,p1=4,p2=40,w1=.85,w2=.7,st=1.0)
-    sky(s,el,rot,.10,6.0,(1,.68,.38),fogh=.12,tint=(.92,.95,1.05),disc=80,angle=1.0,dust=1.5); X0=16.6*24; rr=np.random.default_rng(11)
-    cm=mat('cl',m_cloud((.93,.91,.92),.42,1.35)); src=[cloudmesh(80+i,cm,30,sub=4) for i in range(5)]
-    v,f=box((X0+150,300,-44),(6000,6000,1)); mesh('floor',v,f,[mat('clf',flat((.8,.78,.8),1.0))])
-    P=[];S_=[]
-    for i in range(300):
-        x=X0+rr.uniform(-240,520); y=-70+rr.random()**1.35*560; z=-31+rr.random()**3*(14 if y>45 else 6); k=rr.uniform(15,40)*(1 if y>45 else .62); P.append((x,y,z)); S_.append((k,k,k*rr.uniform(.55,1.05)))
-    for i in range(14): k=rr.uniform(40,75); P.append((X0+rr.uniform(-200,460),rr.uniform(190,480),-26)); S_.append((k*.8,k*.8,k*1.25))
-    for i in range(16): P.append((X0+rr.uniform(0,300),rr.uniform(130,360),rr.uniform(20,60))); k=rr.uniform(22,50); S_.append((k,k*.8,k*.45))
-    scatter('clds',P,rr.uniform(0,6.28,len(P)),np.array(S_),src)
-    P=[(X0+20+i*21+rr.uniform(-6,6),rr.choice([1,1,-1])*rr.uniform(3.5,9)+(0),rr.uniform(-4.5,3.5)) for i in range(9)]; wm=mat('wisp',m_cloud((1,.97,.95),2.0,.40)); scatter('wisps',P,rr.uniform(0,6.28,9),rr.uniform(1.6,3.4,9),[cloudmesh(95+i,wm,14,sub=4,base=False) for i in range(3)])
+    SC.photosky(s,'evening_road_01_puresky',rot,.95,8.0,(1,.66,.36),D=520,H=70,z0=-34,tint=(1.06,1.0,.98),haze=(1.10,1.0,.95),hz=1.0,elev=.17,fogh=.02,lift=.05); X0=16.6*24; rr=np.random.default_rng(11)
+    def side(x,y): return 1 if math.atan2(y+6,x-(X0+80))>rot-.05 else -1        # which side of the cloud the sun is on
+    P=[];S_=[];I=[]
+    for i in range(330):
+        x=X0+rr.uniform(-300,520); y=-60+rr.random()**1.25*620; k=rr.uniform(20,42)*(1+max(0,y)/520); z=-33-k*.10+rr.random()**2*(9 if y>60 else 2); P.append((x,y,z)); S_.append(k*(.62 if y<45 else 1)); I.append(rr.integers(0,7))
+    for i in range(20): P.append((X0+rr.uniform(-260,480),rr.uniform(230,560),-34)); S_.append(rr.uniform(85,170)); I.append(rr.integers(0,7))
+    for i in range(12): P.append((X0+rr.uniform(-60,330),rr.uniform(170,420),rr.uniform(26,85))); S_.append(rr.uniform(22,48)); I.append(rr.integers(0,7))
+    SC.cards('clds',[f'cumulus{i}' for i in range(7)],P,S_,(1.80,1.08,.60),(.25,.31,.44),flips=[side(p[0],p[1]) for p in P],idx=I,contrast=1.7,seed=11)
+    P=[(X0-10+i*13+rr.uniform(-5,5),(4.5+rr.random()*9)*(1 if i%4 else -.9),rr.uniform(-5,4)) for i in range(17)]; SC.cards('wisps',['wisp0','wisp1','wisp2','smoke1','smoke3'],P,rr.uniform(5,11,17),(1.35,1.02,.76),(.42,.46,.54),flips=rr.choice([-1,1],17),dens=.55,roll=rr.uniform(-.4,.4,17),fade=(2.5,7),seed=12)
     a=airship([mat('env',lambda n:n.bsdf(n.mix(n.noise(n.scale(n.obj(),(.6,2,2)),1,6),(.52,.50,.47),(.74,.71,.66)),.38,.35,n.bump(n.math('SINE',n.math('MULTIPLY',n.sep(n.obj())[0],5.0)),.12,.05))),mat('fin',flat((.40,.10,.05),.5)),mat('gon',flat((.05,.05,.055),.4,.5)),mat('gw',glow((1,.7,.38),5))]); ae=empty('ae'); a.parent=ae
     bi=biplane([mat('b0',flat((.42,.05,.03),.45)),mat('b1',flat((.62,.50,.31),.6)),mat('b2',flat((.05,.03,.02),.5)),mat('b3',lambda n:n.mixs(.13,n.transp(),n.bsdf((.2,.15,.1),.4)))])
     be=[]
@@ -44,19 +42,23 @@ def clouds():
     def key(T,f):
         x=T*24; ae.location=(X0+62+(T-16.6)*13.0,34,5+.4*math.sin(T*.7)); ae.keyframe_insert('location',frame=f)
         for i,(o,dx,y,z) in enumerate(be): o.location=(x+dx-(T-18.6)*1.5-max(0,T-20.4)*6,y+.4*math.sin(T*1.1+i),z+.5*math.sin(T*1.4+i*2)); o.rotation_euler=(.22*math.sin(T*1.2+i),-.05*math.cos(T*1.4+i*2),0); o.keyframe_insert('location',frame=f); o.keyframe_insert('rotation_euler',frame=f)
-    return rig,dict(key=key,fill=((.75,.86,1),30,6),fstop=3.0)
+    return rig,dict(key=key,fill=((.80,.88,1),20,6),fstop=3.0)
 
 # ================================================================== neon metropolis
 def city():
     s=bpy.context.scene; rot=1.5; el=.03; sd=Vector((math.cos(el)*math.cos(rot),math.cos(el)*math.sin(rot),math.sin(el)))
-    fogset(D=230,H=60,col=(.085,.10,.21),sun=(.85,.30,.30),sun2=(1.7,.70,.42),sundir=sd,z0=-46,p1=3,p2=18,w1=.85,w2=.6,st=.85)
-    sky(s,el,rot,.05,1.1,(1,.45,.35),fogh=.17,tint=(.72,.78,1.35),dust=1.5,stars=.0); X0=23.4*24-60; rr=np.random.default_rng(21); r=random.Random(21); Z=-46
+    SC.photosky(s,'rosendal_park_sunset_puresky',rot,.17,1.2,(1,.50,.34),D=300,H=75,z0=-46,tint=(.86,.92,1.18),haze=(.98,.92,1.10),hz=1.05,elev=.05,fogh=.05,lift=.04,sat=.86); X0=23.4*24-60; rr=np.random.default_rng(21); r=random.Random(21); Z=-46
     def tower(n):
         p=n.obj(); s_=n.sep(p); nn=n.sep(n('ShaderNodeNewGeometry').outputs['Normal']); a=n.math('ADD',s_[0],s_[1]); cell=n('ShaderNodeCombineXYZ',_0=n.math('FLOOR',n.math('MULTIPLY',a,.92)),_1=n.math('FLOOR',n.math('MULTIPLY',s_[2],.85)),_2=n.math('MULTIPLY',n.attr('bid'),91.0)).outputs[0]
-        w=n('ShaderNodeTexWhiteNoise',Vector=cell); fx=n.math('FLOORED_MODULO',n.math('MULTIPLY',a,.92),1.0); fz=n.math('FLOORED_MODULO',n.math('MULTIPLY',s_[2],.85),1.0); m=n.math('MULTIPLY',n.math('MULTIPLY',n.math('GREATER_THAN',fx,.16),n.math('GREATER_THAN',fz,.30)),n.math('LESS_THAN',n.math('ABSOLUTE',nn[2]),.5))
-        on=n.math('MULTIPLY',m,n.math('GREATER_THAN',w.outputs[0],n.math('MULTIPLY_ADD',n.attr('bid'),.30,.66))); cs=n.sep(w.outputs[1]); col=n.ramp(cs[0],[(0,(1,.55,.22)),(.55,(1,.78,.50)),(.8,(.55,.78,1)),(1,(.35,.62,1))])
-        base=n.bsdf(n.mix(m,(.045,.048,.055),(.012,.016,.024)),n.math('MULTIPLY_ADD',m,-.38,.5),.35); return n.adds(base,n.emit(col,n.math('MULTIPLY',on,n.math('MULTIPLY_ADD',n.math('POWER',cs[1],3.0),2.6,.16))))
-    tm=mat('tower',tower); neon=[mat('ne%d'%i,glow(c,k)) for i,(c,k) in enumerate((((1,.06,.35),14),((.05,.55,1),14),((1,.42,.06),12),((.35,.1,1),14),((1,.02,.02),25)))]
+        bid=n.attr('bid'); fl=n.math('FLOOR',n.math('MULTIPLY',s_[2],.85)); w=n('ShaderNodeTexWhiteNoise',Vector=cell); w2=n('ShaderNodeTexWhiteNoise',Vector=n('ShaderNodeCombineXYZ',_0=fl,_1=n.math('MULTIPLY',bid,57.0),_2=n.math('FLOOR',n.math('MULTIPLY',a,.115))).outputs[0])
+        fx=n.math('FLOORED_MODULO',n.math('MULTIPLY',a,.92),1.0); fz=n.math('FLOORED_MODULO',n.math('MULTIPLY',s_[2],.85),1.0); wall=n.math('LESS_THAN',n.math('ABSOLUTE',nn[2]),.5); m=n.math('MULTIPLY',n.math('MULTIPLY',n.math('GREATER_THAN',fx,.09),n.math('GREATER_THAN',fz,.24)),wall)
+        floor_on=n.math('GREATER_THAN',w2.outputs[0],n.math('MULTIPLY_ADD',bid,.22,.66)); some=n.math('GREATER_THAN',w.outputs[0],.90); on=n.math('MAXIMUM',n.math('MULTIPLY',floor_on,n.math('GREATER_THAN',w.outputs[0],.22)),some); cs=n.sep(w.outputs[1])
+        warm=n.ramp(n('ShaderNodeTexWhiteNoise',Vector=n('ShaderNodeCombineXYZ',_0=bid,_1=3.0).outputs[0]).outputs[0],[(0,(1,.52,.22)),(.45,(1,.70,.42)),(.75,(1,.88,.70)),(1,(.68,.84,1))])
+        ceil=n.math('MULTIPLY_ADD',n.math('POWER',fz,3.0),1.6,.35)                                     # brighter at the ceiling lights, like a real office floor
+        e=n.math('MULTIPLY',n.math('MULTIPLY',n.math('MULTIPLY',on,m),ceil),n.math('MULTIPLY_ADD',n.math('POWER',cs[1],2.5),.85,.10)); spand=n.math('MULTIPLY',n.math('SUBTRACT',1.0,m),wall)
+        tone=n.math('MULTIPLY_ADD',bid,.10,.05); col=n.mix(m,n('ShaderNodeCombineXYZ',_0=tone,_1=tone,_2=n.math('MULTIPLY',tone,1.08)).outputs[0],(.020,.028,.040)); bw=n.bump(n.math('ADD',n.math('MULTIPLY',m,-1.0),n.math('MULTIPLY',cs[2],.10)),.8,.10)
+        return n.adds(n.bsdf(col,n.math('MULTIPLY_ADD',spand,.34,.07),n.math('MULTIPLY',m,.55),bw),n.emit(warm,e))
+    tm=mat('tower',tower); neon=[mat('ne%d'%i,glow(c,k)) for i,(c,k) in enumerate((((1,.10,.30),5),((.12,.55,1),5),((1,.45,.12),5),((.45,.25,1),5),((1,.02,.02),25)))]
     g=Geo(); B=[]; 
     def bld(x,y,w,d,h):
         b=r.random(); k=r.choice([0,0,1,2]); n0=g.n; g.add(*box((x,y,Z+h/2),(w,d,h)),smooth=False)
@@ -64,11 +66,11 @@ def city():
         if k==2: g.add(*box((x,y,Z+h*1.3),(w*.4,d*.4,h*.18)),smooth=False)
         top=Z+h*(1 if k==0 else 1.22 if k==1 else 1.39)
         if h>55: g.add(*tube([(x,y,top),(x,y,top+h*.16)],[.3,.06],5)); g.add(*box((x,y,top+h*.16),(.5,.5,.5)),m=5,smooth=False)
-        if r.random()<.40:
+        if r.random()<.20:
             m=r.randint(1,4); e=r.choice(['v','top'])
             if e=='v': [g.add(*box((x+sx*w/2,y-d/2-.05,Z+h/2),(.28,.28,h)),m=m,smooth=False) for sx in(-1,1)]
             else: g.add(*box((x,y-d/2-.05,Z+h-.8),(w,.3,.5)),m=m,smooth=False); g.add(*box((x+w/2,y,Z+h-.8),(.3,d,.5)),m=m,smooth=False)
-        if r.random()<.16: g.add(*box((x,y-d/2-.3,Z+h*.7),(w*.55,.3,h*.22)),m=r.randint(1,4),smooth=False)
+        if r.random()<.07: g.add(*box((x,y-d/2-.3,Z+h*.7),(w*.55,.3,h*.22)),m=r.randint(1,4),smooth=False)
         B.append((n0,g.n,b))
     for ix in range(-4,20):
         for iy in range(1,17):
@@ -79,7 +81,7 @@ def city():
     for q0,q1,b in B: bid[q0:q1]=b
     o.data.attributes.new('bid','FLOAT','POINT').data.foreach_set('value',bid)
     # streets with light trails
-    v,f=box((X0+170,100,Z-.5),(700,420,1)); mesh('st',v,f,[mat('asp',lambda n:n.bsdf((.012,.013,.018),n.math('MULTIPLY_ADD',n.noise(n.pos(),.2,4),.5,.08)))]); wht=mat('hw',glow((1,.85,.62),16)); rd=mat('hr',glow((1,.05,.02),14)); g=Geo()
+    v,f=box((X0+170,100,Z-.5),(700,420,1)); mesh('st',v,f,[mat('asp',SC.m_scan('dirt_floor',9.0,(.30,.31,.36),.35,sat=.1,bump=.03,rough=(.05,.6),wet=1.0,spec=.5))]); wht=mat('hw',glow((1,.85,.62),16)); rd=mat('hr',glow((1,.05,.02),14)); g=Geo()
     for i in range(1500):
         if r.random()<.6: iy=r.randint(-2,14); y=26+iy*19+9.5+r.choice([-2.6,-1.2,1.2,2.6]); x=X0+r.uniform(-80,330); g.add(*box((x,y,Z+.6),(r.uniform(1,3.5),.35,.25)),m=0 if (y-26)%19>9.5 else 1,smooth=False)
         else: ix=r.randint(-4,19); x=X0+ix*19+9.5+r.choice([-2,-.9,.9,2]); y=r.uniform(-30,280); g.add(*box((x,y,Z+.6),(.35,r.uniform(1,3.5),.25)),m=0 if (x-X0)%19>9.5 else 1,smooth=False)
@@ -91,14 +93,14 @@ def city():
     g=Geo(); [g.add(*tube([(X0-40+i*2.0,35+1.5*math.sin(i*.05),-9.0) for i in range(180)],.7,8),smooth=True)]; [g.add(*box((X0-40+i*18,35+1.5*math.sin(i*.45),(Z-9)/2),(1.2,1.2,-Z-9)),smooth=False) for i in range(20)]; g.obj('mag',[mat('mg',flat((.10,.11,.13),.4,.3))]); g=Geo()
     for c in range(6): us=np.linspace(0,1,12); g.add(*box((-c*6.6,0,0),(6.3,1.7,1.7)),m=0); [g.add(*box((-c*6.6-2.4+i*1.2,-.87,.25),(.95,.03,.6)),m=1,smooth=False) for i in range(5)]
     g.add(*wing([((4.4,-.8,0),1.6,(0,0,1)),((4.4,.8,0),1.6,(0,0,1))],.55),m=0); mt=g.obj('mtrain',[mat('mt',flat((.6,.62,.66),.2,.3)),mat('mw',glow((.75,.88,1),3)),]); 
-    [light('AREA',(X0+i*45,22,-24),3000,c,10,target=(X0+i*45,0,0)) for i,c in enumerate(((1,.12,.4),(.1,.5,1),(1,.5,.15),(.4,.2,1),(.1,.6,1),(1,.2,.3)))]
+    [light('AREA',(X0+i*45,22,-24),1500,c,10,target=(X0+i*45,0,0)) for i,c in enumerate(((1,.12,.4),(.1,.5,1),(1,.5,.15),(.4,.2,1),(.1,.6,1),(1,.2,.3)))]
     def rig(T): u=T-23.4; return (T*24.0,0,1.2*math.sin(u*.8)),(0,-.04*math.cos(u*.8),0)
     def key(T,f): de.location=(T*24+(T-25.5)*.9,0,1.2*math.sin((T-23.4)*.8)*.5); de.keyframe_insert('location',frame=f); x=T*24+12-(T-24.6)*5; mt.location=(x,35+1.5*math.sin((x-X0+40)*.025),-7.4); mt.keyframe_insert('location',frame=f)
-    return rig,dict(key=key,fill=((.55,.68,1),20,5),rim=((1,.25,.5),26),fstop=2.6)
+    return rig,dict(key=key,fill=((.62,.74,1),17,5),rim=((1,.50,.42),18),fstop=2.6)
 
 # ================================================================== orbit
 def tex(n,f,vec,cs='sRGB'):
-    i=bpy.data.images.load(SRC+'/'+f,check_existing=True); i.colorspace_settings.name=cs; return n('ShaderNodeTexImage',dict(image=i,interpolation='Cubic'),Vector=vec).outputs[0]
+    i=bpy.data.images.load(f if f[0]=='/' else SRC+'/'+f,check_existing=True); i.colorspace_settings.name=cs; return n('ShaderNodeTexImage',dict(image=i,interpolation='Cubic'),Vector=vec).outputs[0]
 def station():
     g=Geo(); C=lambda a,b,r,m=0: g.add(*revolve([a,a+.05,b-.05,b],[r*.8,r,r,r*.8],24),m=m); C(-3.2,-.4,.55); C(-.4,2.4,.60); C(2.4,3.4,.35)
     [g.add(*revolve([x-.06,x+.06],[.66,.66],24),m=2) for x in(-3,-1.8,-.4,1.0,2.3)]; g.add(*revolve([-2.2,2.2],[.5,.5],20),M=Matrix.Translation((-.4,0,0))@Matrix.Rotation(math.pi/2,4,'Z')); g.add(*revolve([.5,2.4],[.45,.45],20),M=Matrix.Rotation(-math.pi/2,4,'Y'))
@@ -109,19 +111,21 @@ def station():
 def satellite(ms):
     g=Geo(); g.add(*box((0,0,0),(1,.8,.9)),m=0,smooth=False); [g.add(*box((0,s*2.2,0),(.9,3,.03)),m=1,smooth=False) for s in(1,-1)]; t=np.linspace(0,1,10); g.add(*revolve(.5+.45*t**2,.75*t+.01,28,False),m=2); g.add(*tube([(.5,0,0),(1.3,0,0)],.03,5),m=2); return g.obj('sat',ms)
 def orbit():
-    s=bpy.context.scene; lib.FOG=None; rot=-2.55; el=.42; sd=Vector((math.cos(el)*math.cos(rot),math.cos(el)*math.sin(rot),math.sin(el)))
-    sky(s,el,rot,1.0,7.5,(1,.95,.88),kind='grad',grad=[(0,(0,0,0)),(1,(.0004,.0005,.0009))],stars=14.0,disc=900,angle=.55); X0=27.4*24
+    s=bpy.context.scene; lib.FOG=None; rot=2.15; el=.15; sd=Vector((math.cos(el)*math.cos(rot),math.cos(el)*math.sin(rot),math.sin(el)))
+    sky(s,el,rot,1.0,9.5,(1,.93,.84),kind='grad',grad=[(0,(0,0,0)),(1,(.0004,.0005,.0009))],stars=2.6,disc=900,angle=.55); X0=27.4*24
     R=1500; ctr=Vector((X0+170,430,-R-120)); ea=empty('earth'); ea.location=ctr; v,f=ico(7); 
     def uvv(n): p=n.vmath('NORMALIZE',n.obj()); q=n.sep(p); return n('ShaderNodeCombineXYZ',_0=n.math('MULTIPLY_ADD',n.math('ARCTAN2',q[1],q[0]),1/(2*math.pi),.5),_1=n.math('MULTIPLY_ADD',n.math('ARCSINE',q[2]),1/math.pi,.5)).outputs[0]
     def earth(n):
-        u=uvv(n); d=tex(n,'example/img/earth-blue-marble.jpg',u); nt=tex(n,'example/img/earth-night.jpg',u); w=n.sep(tex(n,'example/img/earth-water.png',u,'Non-Color'))[0]; h=n.sep(tex(n,'example/img/earth-topology.png',u,'Non-Color'))[0]; cl=n('ShaderNodeSeparateColor',_0=tex(n,'example/clouds/clouds.png',u)).outputs[0]
-        wx=n.noise(n.scale(n.obj(),(9.0,9.0,9.0)),1.2,8,.62); cl=n.math('MULTIPLY',n.math('ADD',cl,n.math('MULTIPLY',n.rng(wx,.52,.78),.25)),n.rng(n.noise(n.obj(),38.0,8,.7),.25,.62,.35,1.15),clamp=True)
-        nn=n.vmath('DOT_PRODUCT',n('ShaderNodeNewGeometry').outputs['Normal'],tuple(sd)); ng=n.rng(nn,.08,-.12)
-        b=n.bsdf(n.mix(cl,n.scale(d,(.95,.95,1.05)),(.92,.93,.95)),n.math('ADD',n.math('MULTIPLY_ADD',w,-.42,.75),n.math('MULTIPLY',cl,.4),clamp=True),0,n.bump(n.math('MULTIPLY_ADD',cl,2.0,h),.35,.012))
-        lw=n('ShaderNodeLayerWeight',Blend=.5).outputs['Facing']; at=n.math('MULTIPLY',n.math('POWER',lw,3.2),n.rng(nn,-.18,.25)); return n.adds(b,n.adds(n.emit(nt,n.math('MULTIPLY',ng,n.math('MULTIPLY_ADD',cl,-2.0,3.4))),n.emit((.20,.45,1),n.math('MULTIPLY',at,.45))))
+        u=uvv(n); d=tex(n,'example/img/earth-blue-marble.jpg',u); nt=tex(n,(SC.PH+'/earth/earth_nightmap.jpg') if os.path.exists(SC.PH+'/earth/earth_nightmap.jpg') else 'example/img/earth-night.jpg',u); w=n.sep(tex(n,'example/img/earth-water.png',u,'Non-Color'))[0]; h=n.sep(tex(n,'example/img/earth-topology.png',u,'Non-Color'))[0]; cl=n('ShaderNodeSeparateColor',_0=tex(n,'example/clouds/clouds.png',u)).outputs[0]
+        warp=n.scale(n.vmath('SUBTRACT',n.noise(n.obj(),26.0,5,.65,out='Color'),(.5,.5,.5)),(.0045,.0045,0)); uw=n.vmath('ADD',u,warp); CT=lambda q: n('ShaderNodeSeparateColor',_0=tex(n,'example/clouds/clouds.png',q)).outputs[0]
+        cl=CT(uw); f1=n.noise(n.obj(),70.0,8,.72); f2=n.noise(n.scale(n.obj(),(1,1.6,1)),210.0,8,.7); hf=n.math('ADD',n.math('MULTIPLY',f1,.6),n.math('MULTIPLY',f2,.4)); wx=n.noise(n.obj(),10.0,8,.64)
+        cl=n.math('ADD',cl,n.math('MULTIPLY',n.rng(wx,.50,.74),.30)); cl=n.math('MULTIPLY',n.rng(n.math('ADD',cl,n.math('MULTIPLY_ADD',hf,1.9,-.93)),.08,.72),1.0,clamp=True); sh=CT(n.vmath('ADD',uw,(.0016,.0011,0))); d=n.scale(n.mix(n.math('MULTIPLY',sh,.55),d,(.004,.007,.014)),(1.0,1.0,1.0)); dt=n.rng(f1,.3,.7,.80,1.18); d=n.vmath('MULTIPLY',d,n('ShaderNodeCombineXYZ',_0=dt,_1=dt,_2=dt).outputs[0])
+        nn=n.vmath('DOT_PRODUCT',n('ShaderNodeNewGeometry').outputs['Normal'],tuple(sd)); ng=n.rng(nn,.10,-.06)
+        b=n.bsdf(n.mix(cl,n.scale(d,(.74,.72,.76)),(.66,.67,.70)),n.math('ADD',n.math('MULTIPLY_ADD',w,-.42,.75),n.math('MULTIPLY',cl,.4),clamp=True),0,n.bump(n.math('MULTIPLY_ADD',cl,2.0,h),.35,.012))
+        lw=n('ShaderNodeLayerWeight',Blend=.5).outputs['Facing']; at=n.math('MULTIPLY',n.math('POWER',lw,3.2),n.rng(nn,-.18,.25)); return n.adds(b,n.adds(n.emit(nt,n.math('MULTIPLY',ng,n.math('MULTIPLY_ADD',cl,-1.6,2.6),clamp=False)),n.emit((.16,.40,1),n.math('MULTIPLY',at,.20))))
     e=mesh('E',v,f,[mat('earth',earth,False)],parent=ea); e.scale=(R,)*3; la,lo=math.radians(27),math.radians(20); e.rotation_mode='QUATERNION'; e.rotation_quaternion=Vector((math.cos(la)*math.cos(lo),math.cos(la)*math.sin(lo),math.sin(la))).rotation_difference(Vector((-.08,-.32,.94)))
     def atm(n): 
-        lw=n('ShaderNodeLayerWeight',Blend=.5).outputs['Facing']; nn=n.vmath('DOT_PRODUCT',n('ShaderNodeNewGeometry').outputs['Normal'],tuple(sd)); k=n.math('MULTIPLY',n.math('MULTIPLY',n.rng(lw,.45,.80),n.math('POWER',n.rng(lw,1.0,.79,smooth=False),2.4)),n.rng(nn,-.22,.2)); return n.adds(n.transp(),n.emit(n.mix(n.rng(nn,-.15,.12),(1,.35,.12),(.22,.50,1)),n.math('MULTIPLY',k,1.5)))
+        lw=n('ShaderNodeLayerWeight',Blend=.5).outputs['Facing']; nn=n.vmath('DOT_PRODUCT',n('ShaderNodeNewGeometry').outputs['Normal'],tuple(sd)); k=n.math('MULTIPLY',n.math('MULTIPLY',n.rng(lw,.45,.80),n.math('POWER',n.rng(lw,1.0,.79,smooth=False),2.4)),n.rng(nn,-.22,.2)); return n.adds(n.transp(),n.emit(n.mix(n.rng(nn,-.15,.12),(1,.35,.12),(.22,.50,1)),n.math('MULTIPLY',k,2.2)))
     A=mesh('A',v,f,[mat('atm',atm,False)],parent=ea); A.scale=(R*1.022,)*3; A.visible_shadow=False; A.visible_diffuse=False
     # moon
     def moon(n): p=n.obj(); c=n('ShaderNodeTexVoronoi',Vector=p,Scale=6.0).outputs[0]; c2=n('ShaderNodeTexVoronoi',Vector=p,Scale=17.0).outputs[0]; a=n.noise(p,1.6,8,.6); h=n.math('ADD',n.rng(c,.0,.35),n.math('MULTIPLY',n.rng(c2,0,.3),.5)); return n.bsdf(n.mix(n.rng(a,.4,.62),(.10,.10,.105),(.34,.33,.32)),.95,0,n.bump(n.math('ADD',h,a),.8,.06))
@@ -139,4 +143,4 @@ def orbit():
         for o,i in sats: o.rotation_euler=(.3*T+i,.12*T+i*2,.2*T); o.keyframe_insert('rotation_euler',frame=f)
         a=max(0,T-29.9); p,_=rig(T); bst.location=(p[0]-1.55-1.0*a-2.4*a*a,0-.10*a,p[2]-.25*a*a); bst.rotation_euler=(0,.05-.10*a*a,.05*a); bst.keyframe_insert('location',frame=f); bst.keyframe_insert('rotation_euler',frame=f)
     def upd(T): bst.hide_render=T<29.95
-    return rig,dict(key=key,update=upd,fill=((.6,.75,1),20,7),fstop=4.0,shake=.006)
+    return rig,dict(key=key,update=upd,fill=((.70,.82,1),13,6),rim=((1,.86,.70),14),fstop=4.0,shake=.006)

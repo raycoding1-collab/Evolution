@@ -303,4 +303,4 @@ def industry():
     g=Geo(); g.add(*tube([(0,0,0),(0,0,3.6)],[.09,.05],8)); g.add(*revolve([3.6,3.7,4.2,4.4],[.1,.2,.28,.02],6),m=1,M=Matrix.Rotation(-math.pi/2,4,'Y')); L=g.obj('lampost',[iron,lamp]); P=[(X0-10+i*13,9.5,0) for i in range(20)]; scatter('posts',P,np.zeros(20),np.full(20,1.0),[L]); [light('POINT',(X0-10+i*26,9,4),260,(1,.6,.28),.3) for i in range(9)]
     def key(T,f): tr.location=(T*24.0-25+(T-13)*11.5,24,5.8); tr.keyframe_insert('location',frame=f)
     def rig(T): return (T*24.0,0,4.3+.12*math.sin(T)),(0,0,0)
-    return rig,dict(key=key,fill=((.62,.76,1),16,5))
+    return rig,dict(key=key,fill=((.72,.82,1),44,7))

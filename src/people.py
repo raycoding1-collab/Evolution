@@ -88,7 +88,7 @@ def weights():
     arm=armature(); v0,f0=load(); W0=heat(v0,f0,arm); v,f=load(True); return arm,v0,f0,W0,v,f,transfer(v0,W0,v)
 
 def caveman(q=1.0):
-    arm,v0,f0,W0,v,f,W=weights(); v=primitive(v); v0=primitive(v0); nr=normals(v,f); nr0=normals(v0,f0); rng=np.random.default_rng(3); gi=NAMES.index
+    arm,v0,f0,W0,v,f,W=weights(); v=primitive(v); v0=primitive(v0); nr=normals(v,f); nr0=normals(v0,f0); rng=np.random.default_rng(3); gi=NAMES.index; wk=q**-.45
     def sk(n):
         p=n.obj(); s=n.sep(p); a=n.noise(p,7,4,.65); b=n.noise(p,60,4,.65); pore=n('ShaderNodeTexVoronoi',Vector=n.vmath('ADD',p,n.scale(n.noise(p,90,2,out='Color'),(.004,.004,.004))),Scale=640.0).outputs[0]
         pt=n('ShaderNodeNewGeometry').outputs['Pointiness']; cav=n.rng(pt,.505,.470); ridge=n.rng(pt,.505,.545)
@@ -104,9 +104,9 @@ def caveman(q=1.0):
     sc=((z>1.560)&(y>-.070+.55*np.clip(1.645-z,0,1)*0)&~((abs(x)>.072)&(z<1.605)&(y<-.015)))|((z>1.668)&(y>-.105))|((z>1.625)&(y>-.095)&(abs(x)>.045))|((z>1.475)&(z<=1.560)&(y>.0)&(abs(x)<.066))
     R,Nn=v0[sc],nr0[sc]; k=rng.choice(len(R),min(950,len(R)),False); fr=np.clip((-R[k][:,1]-.0)/.09,0,1)[:,None]; sg=np.where(abs(R[k][:,:1])<.004,rng.choice([-1,1],(len(k),1)),np.sign(R[k][:,:1]))
     d0=Nn[k]*.75+np.concatenate([sg*(.42*fr+.05),.60*fr+.08,np.zeros((len(k),1))],1)+rng.normal(0,.22,(len(k),3)); L=rng.uniform(.17,.34,len(k)); GD=guides(R[k],d0,L,14,.34,True,np.concatenate([sg*.05*fr,.07*fr,0*fr],1),rng,.09)
-    G=[groom(R,Nn,W0[sc],N(46000),GD,.00026,rng,.90,.0016,.0065,.05,.0050,.30,H)]
+    G=[groom(R,Nn,W0[sc],N(46000),GD,.00026*wk,rng,.90,.0016,.0065,.05,.0050,.30,H)]
     be=((z>1.450)&(z<1.527)&(y<-.035)&(abs(x)<.082)&~((z>1.488)&(abs(x)<.034)&(y<-.118)&(z<1.512))&~((z>1.500)&(abs(x)<.058)&(abs(x)>.036)&(y<-.10)))|((abs(z-1.519)<.0065)&(abs(x)<.034)&(y<-.13))|((abs(x)>.066)&(z>1.49)&(z<1.58)&(y>-.075)&(y<-.035))
-    R,Nn=v0[be],nr0[be]; k=rng.choice(len(R),min(420,len(R)),False); lb=np.where(R[k][:,2]>1.512,.030,np.where(R[k][:,2]>1.49,.055,.115))*rng.uniform(.65,1.2,len(k)); GD=guides(R[k],Nn[k]*.75+np.array([0,-.05,-.45])+rng.normal(0,.22,(len(k),3)),lb,8,.24,False,None,rng,.13); G.append(groom(R,Nn,W0[be],N(17000),GD,.00023,rng,.72,.0012,.0060,.08,.0030,.35))
+    R,Nn=v0[be],nr0[be]; k=rng.choice(len(R),min(420,len(R)),False); lb=np.where(R[k][:,2]>1.512,.030,np.where(R[k][:,2]>1.49,.055,.115))*rng.uniform(.65,1.2,len(k)); GD=guides(R[k],Nn[k]*.75+np.array([0,-.05,-.45])+rng.normal(0,.22,(len(k),3)),lb,8,.24,False,None,rng,.13); G.append(groom(R,Nn,W0[be],N(17000),GD,.00023*wk,rng,.72,.0012,.0060,.08,.0030,.35))
     br=(abs(z-(1.5985-.10*np.maximum(0,abs(x)-.035)))<.0042)&(y<-.105)&(abs(x)>.013)&(abs(x)<.058); R,Nn=v0[br],nr0[br]; GD=guides(R,Nn*.35+np.stack([np.sign(R[:,0]),0*R[:,0],.10+0*R[:,0]],1)+rng.normal(0,.15,(len(R),3)),np.full(len(R),.012),4,.03,False,None,rng); G.append(groom(R,Nn,W0[br],N(620),GD,.00013,rng,.3,.0012,.0006,.02,.001))
     merged('hair',G,mat('hair',hairmat((.018,.009,.005),(.075,.038,.018),(.20,.105,.048)),False),arm)
     lids=[]
@@ -121,7 +121,7 @@ def caveman(q=1.0):
     # body hair: fine, lying along the limb
     B=[]; lim=sum(W0[:,gi(b)] for b in('fa.L','fa.R','sk.L','sk.R'))>.55
     for mk,n_,ln in((lim,16000,.017),((z>1.17)&(z<1.36)&(y<-.05)&(abs(x)<.13),5200,.020)):
-        R,Nn=v0[mk],nr0[mk]; k=rng.choice(len(R),min(1500,len(R)),False); GD=guides(R[k],Nn[k]*.40+np.array([0,.1,-.8])+rng.normal(0,.25,(len(k),3)),np.full(len(k),ln),4,.12,False,None,rng,.1); B.append(groom(R,Nn,W0[mk],N(n_),GD,.000085,rng,.25,.0015,.0012,.02,.002,.5))
+        R,Nn=v0[mk],nr0[mk]; k=rng.choice(len(R),min(1500,len(R)),False); GD=guides(R[k],Nn[k]*.40+np.array([0,.1,-.8])+rng.normal(0,.25,(len(k),3)),np.full(len(k),ln),4,.12,False,None,rng,.1); B.append(groom(R,Nn,W0[mk],N(n_),GD,.000085*wk,rng,.25,.0015,.0012,.02,.002,.5))
     merged('bodyhair',B,mat('bh',hairmat((.02,.010,.006),(.09,.045,.022)),False),arm)
     # hide wrap + shoulder pelt with clumped fur
     hide=mat('hide',lambda n:n.bsdf(n.mix(n.noise(n.obj(),14,4),(.04,.022,.011),(.13,.072,.036)),.85,0,n.bump(n.noise(n.obj(),40,4),.7,.01)),False); nn,mm=96,20; V=[];w=[]
@@ -132,7 +132,7 @@ def caveman(q=1.0):
     V=np.array(V); w=np.array(w); F=[(i*nn+k,i*nn+(k+1)%nn,(i+1)*nn+(k+1)%nn,(i+1)*nn+k) for i in range(mm-1) for k in range(nn)]; o=mesh('wrap',V,F,[hide]); o.modifiers.new('s','SOLIDIFY').thickness=.008; skin(o,w,arm); nv=np.stack([V[:,0],V[:,1]+.018,V[:,2]*0],1); nv/=np.linalg.norm(nv,axis=1)[:,None]
     s_=x*.765-(z-1.19)*.644; band=(abs(s_)<.092+.022*np.sin(z*37+x*20))&(abs(x)<.215)&(z>.95); idx=-np.ones(len(v0),int); idx[band]=np.arange(band.sum()); BF=[tuple(idx[list(q_)]) for q_ in f0 if band[list(q_)].all()]; BV=v0[band]+nr0[band]*.013; o=mesh('pelt',BV,BF,[hide]); skin(o,W0[band],arm); FU=[]
     for R,Nn,Wt,ng,n_,ln in((V,nv,w,1500,52000,.062),(BV,nr0[band],W0[band],1100,36000,.055)):
-        k=rng.integers(0,len(R),ng); rt=R[k]+rng.normal(0,.007,(ng,3))*np.array([1,1,1]); GD=guides(rt,Nn[k]*.62+np.array([0,0,-.35])+rng.normal(0,.28,(ng,3)),ln*rng.uniform(.6,1.25,ng),7,.17,False,None,rng,.12); FU.append(groom(R,Nn,Wt,N(n_),GD,.00030,rng,.86,.0045,.0040,.06,.0040,.35))
+        k=rng.integers(0,len(R),ng); rt=R[k]+rng.normal(0,.007,(ng,3))*np.array([1,1,1]); GD=guides(rt,Nn[k]*.62+np.array([0,0,-.35])+rng.normal(0,.28,(ng,3)),ln*rng.uniform(.6,1.25,ng),7,.17,False,None,rng,.12); FU.append(groom(R,Nn,Wt,N(n_),GD,.00030*wk,rng,.86,.0045,.0040,.06,.0040,.35))
     merged('furs',FU,mat('fur',hairmat((.040,.020,.010),(.20,.110,.052),(.42,.27,.145),.45),False),arm)
     g=Geo(); a=np.linspace(0,2*math.pi,60); g.add(*tube([(.178*math.cos(t),-.018+.140*math.sin(t),.985+.02*math.cos(t-.6)) for t in a],.0085,8)); 
     for i in range(9): t=-1.9+i*.085; c=(.118*math.cos(t)*1.0,-.045+.098*math.sin(t),1.392-.050*math.cos((i-4)/4*1.2)); g.add(*tube([c,(c[0]*1.02,c[1]-.010,c[2]-.020),(c[0]*1.03,c[1]-.008,c[2]-(.042 if i%2 else .032))],[.0055,.0048,.0008],8),m=1)

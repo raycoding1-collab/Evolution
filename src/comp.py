@@ -49,7 +49,7 @@ for n in range(part*step,len(SEQ),np_*step):
     sc,f=SEQ[n]; p=f'{OUT}/{n//step:05d}.png'
     if sc=='title':
         if TT is None: TT=title(0)
-        k=S(8,30,f)*(1-S(66,82,f)); g=TT*k; half=rs(g,W//4,H//4,'box'); x=g*.9+rs(blur(half,5,9),W,H,'cubic')*.6*k; x=np.clip(x,0,1)**(1/2.2)
+        k=S(8,30,f)*(1-S(66,82,f)); g=TT*k; half=rs(g,W//4,H//4,'box'); x=g*.9+rs(blur(half,7,16),W,H,'cubic')*.16*k; x=np.clip(x,0,1)**(1/2.2)
     else:
         im=flight(f) if sc=='flight' else rd(sc,f)
         if im is None: continue

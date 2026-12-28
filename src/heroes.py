@@ -45,7 +45,7 @@ def m_iron(n):
 
 def m_copper(n):
     p=n.obj(); a=n.noise(n.scale(p,(3,40,40)),2,6); b=n.noise(p,7,8,.65)
-    c=n.mix(n.rng(b,.45,.75),(.83,.40,.20),(.38,.15,.075))
+    c=n.mix(n.rng(b,.45,.75),(.95,.50,.27),(.55,.24,.12))
     return n.bsdf(c,n.math('ADD',n.math('MULTIPLY',a,.18),n.math('MULTIPLY',b,.28)),1.0,n.bump(a,.12,.01))
 
 def panel(n,p,sx,sy,offs=.5,w=.012):
@@ -254,9 +254,9 @@ def starship():
     v,f=ico(4); g.add([(q[0]*.40+1.42-.12*q[2],q[1]*.15,q[2]*.075+.135) for q in v],f,m=4,app=1)
     def win(n,c): return c
     def hull(n):
-        p=n.obj(); f,r=panel(n,p,5.5,3.5,.37,.02); f2,r2=panel(n,p,13,8,.6,.02); a=n.noise(p,2.5,8,.65); c=n.mix(r,(.66,.68,.71),(.52,.54,.57)); c=n.mix(n.math('MULTIPLY',n.rng(r2,.90,.93),.6),c,(.045,.05,.058)); c=n.mix(n.math('MULTIPLY',n.rng(a,.55,.8),.22),c,(.16,.155,.15))
-        c=n.mix(n.math('MAXIMUM',f,n.math('MULTIPLY',f2,.5)),c,(.01,.01,.012)); sh=n.bsdf(c,n.math('MULTIPLY_ADD',r2,.16,.26),.45,n.bump(n.math('MULTIPLY_ADD',r2,.18,n.math('MULTIPLY',f,-1.0)),.55,.02),Coat_Weight=.2)
-        w=n.math('MULTIPLY',n.rng(n.sep(n('ShaderNodeTexWhiteNoise',Vector=n.vmath('FLOOR',n.scale(p,(34,1,34)))).outputs['Color'])[0],.93,.94),n.math('MULTIPLY',n.rng(n.math('ABSOLUTE',n.math('SUBTRACT',n.sep(p)[2],.02)),.055,.05,smooth=False),n.math('MULTIPLY',n.rng(n.math('FLOORED_MODULO',n.math('MULTIPLY',n.sep(p)[0],34.0),1.0),.45,.5),n.rng(n.math('FLOORED_MODULO',n.math('MULTIPLY',n.sep(p)[2],34.0),1.0),.45,.5))))
+        p=n.obj(); f,r=panel(n,p,5.5,3.5,.37,.02); f2,r2=panel(n,p,13,8,.6,.02); a=n.noise(p,2.5,8,.65); c=n.mix(r,(.40,.43,.48),(.29,.32,.37)); c=n.mix(n.math('MULTIPLY',n.rng(r2,.93,.95),.55),c,(.045,.05,.058)); c=n.mix(n.math('MULTIPLY',n.rng(a,.55,.8),.10),c,(.12,.12,.13))
+        c=n.mix(n.math('MAXIMUM',n.math('MULTIPLY',f,.8),n.math('MULTIPLY',f2,.16)),c,(.01,.01,.012)); sh=n.bsdf(c,n.math('MULTIPLY_ADD',r2,.10,.24),.70,n.bump(n.math('MULTIPLY_ADD',r2,.05,n.math('MULTIPLY',f,-1.0)),.35,.012),Coat_Weight=.2)
+        w=n.math('MULTIPLY',n.rng(n.sep(n('ShaderNodeTexWhiteNoise',Vector=n.vmath('FLOOR',n.scale(p,(34,1,34)))).outputs['Color'])[0],.86,.87),n.math('MULTIPLY',n.rng(n.math('ABSOLUTE',n.math('SUBTRACT',n.sep(p)[2],.02)),.055,.05,smooth=False),n.math('MULTIPLY',n.rng(n.math('FLOORED_MODULO',n.math('MULTIPLY',n.sep(p)[0],34.0),1.0),.45,.5),n.rng(n.math('FLOORED_MODULO',n.math('MULTIPLY',n.sep(p)[2],34.0),1.0),.45,.5))))
         return n.adds(sh,n.emit((1,.72,.42),n.math('MULTIPLY',w,7.0)))
     return g,[hull,m_steel((.22,.23,.25),.35),m_glow((.25,.60,1.0),40.0),m_glow((.2,.65,1.0),9.0),lambda n:n.bsdf((.01,.02,.035),.03,.3,Coat_Weight=1.0,Coat_Roughness=.01)],L,prof(P)
 

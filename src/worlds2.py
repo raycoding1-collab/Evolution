@@ -139,4 +139,4 @@ def orbit():
         for o,i in sats: o.rotation_euler=(.3*T+i,.12*T+i*2,.2*T); o.keyframe_insert('rotation_euler',frame=f)
         a=max(0,T-29.9); p,_=rig(T); bst.location=(p[0]-1.55-1.0*a-2.4*a*a,0-.10*a,p[2]-.25*a*a); bst.rotation_euler=(0,.05-.10*a*a,.05*a); bst.keyframe_insert('location',frame=f); bst.keyframe_insert('rotation_euler',frame=f)
     def upd(T): bst.hide_render=T<29.95
-    return rig,dict(key=key,update=upd,fill=((.5,.68,1),9,6),fstop=4.0,shake=.006)
+    return rig,dict(key=key,update=upd,fill=((.6,.75,1),20,7),fstop=4.0,shake=.006)

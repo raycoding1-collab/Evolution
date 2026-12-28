@@ -29,7 +29,7 @@ if SH.startswith('open'):
     ts=[W.tuft(i,60,.62,.17,.0034) for i in range(6)]; n=26000; x=rng.normal(0,11,n); y=np.where(rng.random(n)<.75,rng.uniform(-9,14,n),rng.uniform(10,60,n)); keep=(np.hypot(x,y)>.35); x,y=x[keep],y[keep]; near=np.hypot(x,y)<1.5; W.scatter('grass',[(p,q,hill(p,q)-.02) for p,q in zip(x,y)],rng.uniform(0,6.28,len(x)),rng.uniform(.55,1.25,len(x))*np.where(near,.8,1),ts)
     tr=[W.acacia(i,5.5) for i in range(3)]; P=[(-13,30),(-24,44),(19,38),(34,60),(-40,70),(52,90),(8,85),(-6,120)]; W.scatter('trees',[(p,q,hill(p,q)-.1) for p,q in P],rng.uniform(0,6.28,8),rng.uniform(.8,1.3,8),tr)
     hair=mat('mhair',lambda n:n.bsdf(n.mix(n.noise(n.obj(),9),(.022,.011,.006),(.10,.046,.020)),.75)); m=W.mammoth(hair,mat('tusk',W.flat((.62,.52,.38),.35))); P=[(13,52,1.0),(20,56,1.15),(27,54,.7),(-17,62,1.1)]; W.scatter('herd',[(p,q,hill(p,q)-.1) for p,q,_ in P],[3.0,2.9,3.1,3.1],[k for *_,k in P],[m])
-    light('AREA',(1.5,-5,3.2),{'open1':80,'openf':34,'open2':90,'open3':230}[SH],(1,.80,.62),{'openf':2.0}.get(SH,4),None,(0,0,1.8)); arm=PP.caveman(); z=hill(0,0)-.02; S=1.0
+    light('AREA',(1.5,-5,3.2),{'open1':80,'openf':34,'open2':90,'open3':230}[SH],(1,.80,.62),{'openf':2.0}.get(SH,4),None,(0,0,1.8)); arm=PP.caveman(dict(open1=.30,openf=1.0,open2=.7,open3=.30)[SH]); z=hill(0,0)-.02; S=1.0
     if SH=='open1':
         hand=PP.perform(arm,[(0,'look'),(30,'look'),(62,'set'),(90,'set')],(0,0,z),S,R,grip=.9); held_rock(hand,999,(0,0,0),.118)
         shot([(0,(-.9,-7.4,z+.62),(.25,0,z+1.18),62,7.45,1.2),(N,(.15,-5.6,z+.75),(.05,0,z+1.17),62,5.6,1.2)])

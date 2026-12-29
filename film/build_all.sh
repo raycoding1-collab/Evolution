@@ -6,5 +6,6 @@ cp "$F/assets/caveman_body.blend" "$W/body.blend"
 run "$W/body.blend" --python-exit-code 1 -P "$F/bake_positions.py" -- "$W/headpos.npz" 4096
 python3 "$F/paint_head.py" "$W/headpos.npz" "$F/assets/skins" "$W/maps"; rm "$W/headpos.npz"
 run "$W/body.blend" --python-exit-code 1 -P "$F/caveman_look.py" -- "$W/caveman.blend" "$W/maps" "$F/assets/skins"
-for s in "$@"; do (run "$W/caveman.blend" --python-exit-code 1 -P "$F/$s.py" -- "$W/$s.blend" > "$W/$s.log" 2>&1 || { tail -30 "$W/$s.log"; exit 1; }; grep BUILT "$W/$s.log") & done
+from() { [ "$1" = shot16 ] && echo "$F/assets/astro_body.blend" || echo "$W/caveman.blend"; }          # which body a shot starts from
+for s in "$@"; do (run "$(from "$s")" --python-exit-code 1 -P "$F/$s.py" -- "$W/$s.blend" > "$W/$s.log" 2>&1 || { tail -30 "$W/$s.log"; exit 1; }; grep BUILT "$W/$s.log") & done
 for j in $(jobs -p); do wait "$j"; done; ls -la "$W"

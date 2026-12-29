@@ -59,9 +59,15 @@ jobs:
     needs: render
     if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with: { pattern: "frames-*", path: all, merge-multiple: true }
-      - run: find all -type f | wc -l; du -sh all
-      - uses: actions/upload-artifact@v4
-        with: { name: all-frames, path: all, retention-days: 7, compression-level: 0 }
+      - name: Put the frames on their own branch (overwritten by every run)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cd all; find . -type f | wc -l; du -sh .
+          git init -q -b claude/evolution-frames; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A; git commit -qm "Rendered frames from run ${{ github.run_id }}"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" claude/evolution-frames

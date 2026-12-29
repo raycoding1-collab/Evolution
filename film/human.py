@@ -3,6 +3,12 @@ import bpy, os
 from mathutils import Matrix, Quaternion, Vector
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
 from bl_ext.user_default.mpfb.services.targetservice import TargetService
+from bl_ext.user_default.mpfb.services.locationservice import LocationService
+
+EXPRESSIONS = ['eye-left-closure', 'eye-right-closure', 'eye-left-slit', 'eye-right-slit', 'eye-left-opened-up', 'eye-right-opened-up',
+               'eyebrows-left-down', 'eyebrows-right-down', 'eyebrows-left-inner-up', 'eyebrows-right-inner-up', 'eyebrows-left-up',
+               'eyebrows-right-up', 'mouth-open', 'mouth-compression', 'mouth-retraction', 'mouth-parling', 'nose-left-dilatation',
+               'nose-right-dilatation', 'nose-compression', 'neck-platysma']
 
 # Face and body of the hunter: heavy brow, broad once-broken nose, strong jaw, lean and weathered.
 CAVEMAN_MACRO = dict(gender=1.0, age=0.64, muscle=0.97, weight=0.52, proportions=0.62, height=0.50,
@@ -38,8 +44,31 @@ def build(name, macro, detail):
             missing.append(t)
     if missing:
         print('MISSING TARGETS', missing)
+    TargetService.bake_targets(h)                      # the sculpted face becomes the resting face
+    for t in EXPRESSIONS:                              # what the face can do, all at zero
+        p = os.path.join(LocationService.get_mpfb_data('targets'), 'expression', 'units', 'caucasian', t + '.target.gz')
+        TargetService.load_target(h, p, weight=0.0, name=t)
     rig = HumanService.add_builtin_rig(h, 'game_engine')
     return h, rig
+
+
+def strip_helpers(h):
+    """Drop MPFB's invisible helper geometry and remember the resting position of every point (shaders use it)."""
+    import bmesh
+    g = h.vertex_groups['body'].index
+    bm = bmesh.new()
+    bm.from_mesh(h.data)
+    d = bm.verts.layers.deform.active
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if g not in v[d]], context='VERTS')
+    bm.to_mesh(h.data)
+    bm.free()
+    h.modifiers.remove(h.modifiers['Hide helpers'])
+    co = [0.0] * (3 * len(h.data.vertices))
+    h.data.shape_keys.key_blocks[0].data.foreach_get('co', co)
+    a = h.data.attributes.new('rest', 'FLOAT_VECTOR', 'POINT')
+    a.data.foreach_set('vector', co)
+    for p in h.data.polygons:
+        p.use_smooth = True
 
 
 def _dir(arm, name, child):

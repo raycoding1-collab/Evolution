@@ -9,6 +9,7 @@ sc.render.fps = 24
 h, rig = human.build('Caveman', human.CAVEMAN_MACRO, human.CAVEMAN_DETAIL)
 src = human.import_motion(motion)
 a, b = human.retarget(src, rig, 186, 262, start=1)
+human.strip_helpers(h)
 sc.frame_start, sc.frame_end = 1, int(b)
 zs = [(h.matrix_world @ v.co).z for v in h.data.vertices]
 print('FRAMES', a, b, 'verts', len(h.data.vertices), 'height', max(zs))

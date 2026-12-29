@@ -201,5 +201,6 @@ def flight(path, n=700):
 
 
 def build(body_file):
+    savanna.HAZE[:] = [(.44, .36, .37), (1.15, .70, .38), .62]
     q = np.linspace(-1, 1, 260); ax = np.sign(q) * (np.abs(q) * 90 + np.abs(q) ** 4 * 1100); X, Y = np.meshgrid(ax, ax + 70); i = np.arange(X.size).reshape(X.shape); link('Field', mesh('Field', np.c_[X.ravel(), Y.ravel(), ground(X, Y).ravel()], np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4), m_field()))
     K = soldiers(body_file); army(K); castle(); engines(); trees(); hills(); bombard(); defenders(K)

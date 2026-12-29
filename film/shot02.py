@@ -30,7 +30,7 @@ rng = np.random.default_rng(4); jit = Vector((0, 0, 0)); keys = list(range(1, EN
 def gaze(t):
     global jit, hold
     if t >= hold: jit = Vector(rng.normal(0, .013, 3)); hold = t + int(rng.integers(9, 26))      # eyes never sit perfectly still
-    return (down.lerp(moon, S(20, 25, t)) + jit * (1 if t < 74 else .4)).normalized()
+    return (down.lerp(moon, .42 * S(20, 26, t) + .58 * S(27, 54, t)) + jit * (1 if t < 74 else .4)).normalized()
 
 
 tm.look_at(rig, gaze, keys); tm.hair_sway(rig, 1, END, clock=lambda t: t, limit=.03)

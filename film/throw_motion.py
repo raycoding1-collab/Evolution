@@ -148,7 +148,7 @@ def look_at(rig, aim, frames, dart=.0):
     base = {e.name: e.matrix_basis.copy() for e in eyes}
     for t in frames:
         sc.frame_set(int(t)); W = (rig.matrix_world @ rig.pose.bones['head'].matrix).to_3x3() @ b.inverted(); d = (W.inverted() @ Vector(aim(t) if callable(aim) else aim)).normalized()
-        yaw, el = math.atan2(d.x, -d.y), math.asin(max(-1, min(1, d.z))); yaw, el = max(-.55, min(.55, yaw)), max(-.35, min(.40, el))
+        yaw, el = math.atan2(d.x, -d.y), math.asin(max(-1, min(1, d.z))); yaw, el = max(-.55, min(.55, yaw)), max(-.35, min(.26, el))
         R = Matrix.Rotation(yaw, 3, 'Z') @ Matrix.Rotation(-el, 3, 'X')
         for e in eyes:
             m = base[e.name]; off = b.inverted() @ R @ b; q = (off @ m.to_3x3()).to_quaternion(); e.rotation_mode = 'QUATERNION'; key(e, 'rotation_quaternion', q, t)

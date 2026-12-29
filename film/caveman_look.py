@@ -78,10 +78,17 @@ def skin(maps, skins):
     body = N.mix(.5, a, b)
     big = N.n('ShaderNodeTexNoise', Vector=rest, Scale=14, Detail=6, Roughness=.62).outputs[0]
     fine = N.n('ShaderNodeTexNoise', Vector=rest, Scale=130, Detail=4, Roughness=.6).outputs[0]
+    # the body: blotchy, sunburnt, rubbed with earth; knees and elbows darker; mud splashed up the legs
+    ab = N.n('ShaderNodeVectorMath', dict(operation='ABSOLUTE'), i0=rest).outputs[0]; dst = lambda c, r0, r1: N.ramp(N.n('ShaderNodeVectorMath', dict(operation='DISTANCE'), i0=ab, i1=c).outputs['Value'], r1, r0)
+    wide = N.n('ShaderNodeTexNoise', Vector=rest, Scale=4.5, Detail=6, Roughness=.6).outputs[0]; mid = N.n('ShaderNodeTexNoise', Vector=rest, Scale=42, Detail=7, Roughness=.66).outputs[0]
+    body = N.mix(N.ramp(wide, .32, .68), N.mix(1., body, (.70, .62, .56), 'MULTIPLY'), N.mix(1., body, (1.10, 1.0, .92), 'MULTIPLY')); body = N.mix(N.math('MULTIPLY', N.ramp(mid, .42, .70), .45), body, N.mix(1., body, (.78, .56, .46), 'MULTIPLY'))
+    joint = N.math('MAXIMUM', dst((.149, .080, .525), .012, .062), dst((.389, .035, 1.205), .010, .050)); body = N.mix(N.math('MULTIPLY', joint, .55), body, (.115, .050, .030))
     dirt_b = N.math('MULTIPLY', N.ramp(big, .40, .78), N.ramp(fine, .25, .75), clamp=True)
-    zz = N.n('ShaderNodeSeparateXYZ', Vector=rest).outputs[2]; low = N.ramp(N.math('ADD', zz, N.math('MULTIPLY', N.math('SUBTRACT', big, .5), .5)), .02, .42, .85, 0.)      # dust climbs from the feet
+    zz = N.n('ShaderNodeSeparateXYZ', Vector=rest).outputs[2]; low = N.ramp(N.math('ADD', zz, N.math('MULTIPLY', N.math('SUBTRACT', big, .5), .75)), .04, .60, .95, 0.)      # dust climbs from the feet
     dirt_b = N.math('MAXIMUM', dirt_b, N.math('MULTIPLY', low, N.ramp(fine, .2, .6, .55, 1.)))
-    body = N.mix(N.math('MULTIPLY', dirt_b, .72), body, (.105, .068, .042))
+    rub = N.math('MULTIPLY', N.ramp(N.n('ShaderNodeTexNoise', Vector=N.n('ShaderNodeVectorMath', dict(operation='MULTIPLY'), i0=rest, i1=(1., 1., .38)).outputs[0], Scale=17, Detail=8, Roughness=.7).outputs[0], .50, .72), .75); dirt_b = N.math('MAXIMUM', dirt_b, rub)
+    splash = N.math('MULTIPLY', N.ramp(N.n('ShaderNodeTexNoise', Vector=rest, Scale=62, Detail=4, Roughness=.55).outputs[0], .60, .655), N.ramp(zz, .85, .15))
+    body = N.mix(N.math('MULTIPLY', dirt_b, .70), body, N.mix(fine, (.085, .052, .031), (.150, .102, .066))); body = N.mix(N.math('MULTIPLY', splash, .85), body, (.050, .030, .019)); dirt_b = N.math('MAXIMUM', dirt_b, splash)
     body = N.mix(1., body, (.90, 1.10, 1.22), 'MULTIPLY')
     col = N.mix(head, body, hc)
     # pores: small pits, denser on nose and cheeks; between them a fine net of skin lines
@@ -95,10 +102,12 @@ def skin(maps, skins):
     micro = N.math('ADD', N.math('MULTIPLY', pit, .48), N.math('ADD', N.math('MULTIPLY', net, .09), N.math('MULTIPLY', grain, .55)))
     col = N.mix(N.math('MULTIPLY', N.math('SUBTRACT', 1., pit), .30), col, (.10, .035, .018))
     dirt = N.n('ShaderNodeMix', dict(data_type='FLOAT'), i0=head, i2=dirt_b, i3=wear.outputs[1]).outputs[0]
-    oil = N.n('ShaderNodeMix', dict(data_type='FLOAT'), i0=head, i2=N.math('MULTIPLY', N.math('SUBTRACT', 1., dirt_b), N.ramp(big, .3, .7, .0, .22)), i3=wear.outputs[0]).outputs[0]
+    oil = N.n('ShaderNodeMix', dict(data_type='FLOAT'), i0=head, i2=N.math('MULTIPLY', N.math('SUBTRACT', 1., dirt_b), N.ramp(big, .3, .7, .0, .10)), i3=wear.outputs[0]).outputs[0]
     rough = N.math('ADD', N.math('SUBTRACT', .56, N.math('MULTIPLY', oil, .24)), N.math('MULTIPLY', dirt, .28))
-    rough = N.math('ADD', rough, N.math('MULTIPLY', N.math('SUBTRACT', grain, .5), .22), clamp=True)
-    bump = N.n('ShaderNodeBump', Height=micro, Strength=1., Distance=.00015)
+    rough = N.math('ADD', rough, N.math('MULTIPLY', N.math('SUBTRACT', 1., head), .13)); rough = N.math('ADD', rough, N.math('MULTIPLY', N.math('SUBTRACT', grain, .5), .22), clamp=True)
+    vein = N.math('POWER', N.math('SUBTRACT', 1., N.math('ABSOLUTE', N.math('SUBTRACT', N.math('MULTIPLY', N.n('ShaderNodeTexNoise', Vector=rest, Scale=15, Detail=2, Distortion=.8).outputs[0], 2.), 1.))), 14.)
+    form = N.math('ADD', N.math('MULTIPLY', mid, 1.), N.math('ADD', N.math('MULTIPLY', vein, .34), N.math('ADD', N.math('MULTIPLY', big, .9), N.math('MULTIPLY', splash, .35)))); coarse = N.n('ShaderNodeBump', Height=form, Strength=N.math('SUBTRACT', 1., head), Distance=.0030)
+    bump = N.n('ShaderNodeBump', Height=micro, Strength=1., Distance=.00015, Normal=coarse)
     p = N.n('ShaderNodeBsdfPrincipled', dict(subsurface_method='RANDOM_WALK'), Base_Color=col, Roughness=rough, Normal=bump, Subsurface_Weight=.62, Subsurface_Scale=.0024,
             Subsurface_Radius=(1., .42, .26), Subsurface_Anisotropy=.75, IOR=1.42)
     N.set(p, 'Coat Weight', N.math('MULTIPLY', oil, .22)); N.set(p, 'Coat Roughness', .22); N.set(p, 'Coat Normal', bump)
@@ -371,6 +380,7 @@ def build(maps, skins, scale=1.):
     rig.data.pose_position = 'REST'; me = h.data
     if 'Icosphere' in bpy.data.objects:
         bpy.data.objects.remove(bpy.data.objects['Icosphere'])       # bone-shape helper left by the motion importer
+    import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import anatomy; anatomy.sculpt(h)
     H = Head(h)
     # which part of the skin uses the painted head maps
     uv = H.uv; vi = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', vi)
@@ -443,8 +453,8 @@ def build(maps, skins, scale=1.):
         ax, z = np.abs(p[:, 0]), p[:, 2]; leg = smooth(.92, .80, z) * smooth(.085, .13, z) * (ax < .33); arm = (ax > .27) * (z > .95) * smooth(.52, .47, ax) * .9
         chest = np.exp(-((ax / .085) ** 2 + ((z - 1.32) / .085) ** 2)) * (p[:, 1] < -.03) + .7 * np.exp(-((ax / .035) ** 2)) * (p[:, 1] < -.03) * (z > .9) * (z < 1.3); return np.clip(leg * .85 + arm + chest, 0, 1) * (z < 1.46)
     ub = np.zeros(len(me.loops) * 2, np.float32); me.uv_layers['UVMap'].data.foreach_get('uv', ub)
-    r, n, u = H.scatter(fuzz, cnt(52000), .05, .7, ub.reshape(-1, 2)); arm = (np.abs(r[:, 0]) > .26) & (r[:, 2] > .93); dn = np.where(arm[:, None], np.c_[np.sign(r[:, 0]) * .55, np.full(len(r), -.15), np.full(len(r), -.7)], np.array([[0, 0, -.85]]))
-    st = n * .48 + dn + rng.normal(0, .30, r.shape); make_curves('BodyHair', grow_free(r, st, rng.uniform(.007, .021, len(r)) * np.where(r[:, 2] > 1.2, 1.25, 1), 6, .3, .13), u, rng.uniform(.000026, .000044, len(r)), h, dark, uvname='UVMap')
+    r, n, u = H.scatter(fuzz, cnt(95000), .05, .7, ub.reshape(-1, 2)); arm = (np.abs(r[:, 0]) > .26) & (r[:, 2] > .93); dn = np.where(arm[:, None], np.c_[np.sign(r[:, 0]) * .55, np.full(len(r), -.15), np.full(len(r), -.7)], np.array([[0, 0, -.85]]))
+    st = n * .48 + dn + rng.normal(0, .30, r.shape); make_curves('BodyHair', grow_free(r, st, rng.uniform(.009, .029, len(r)) * np.where(r[:, 2] > 1.2, 1.25, 1), 6, .3, .13), u, rng.uniform(.000040, .000075, len(r)), h, dark, uvname='UVMap')
     print('HAIR', {o.name: len(o.data.curves) for o in bpy.data.objects if o.type == 'CURVES'})
 
 

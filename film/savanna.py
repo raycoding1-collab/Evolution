@@ -19,7 +19,7 @@ def ground_z(x, y):
     return z * smooth(1.2, 6, r) + far * smooth(14, 120, r) - far * 0
 
 
-HAZE = [(.44, .36, .37), (1.15, .70, .38), .62]                         # colour away from the Sun, towards it, brightness
+HAZE = [(.47, .37, .33), (1.15, .70, .38), .40]                         # colour away from the Sun, towards it, brightness
 
 
 def hazed(N, shader, reach=520., strength=1.):
@@ -78,18 +78,18 @@ def m_rock(name='Rock', a=(.085, .060, .042), b=(.165, .125, .092)):
 
 
 # ---------------------------------------------------------------- shapes
-def tuft(rng, blades, height, spread, mat, name, seeds=.07):
+def tuft(rng, blades, height, spread, mat, name, seeds=.05):
     v, f, al, sh = [], [], [], []; S = 6
     for _ in range(blades):
         a = rng.random() * 6.283; r = spread * .28 * math.sqrt(rng.random()); L = height * rng.uniform(.45, 1.1); lean = rng.uniform(.10, .95) ** 1.3; w = rng.uniform(.0013, .0027) * (height / .5) ** .5
         a2 = a + rng.normal(0, .5); o = np.array([r * math.cos(a), r * math.sin(a), -.02]); d = np.array([math.cos(a2), math.sin(a2), 0]); sd = np.array([-d[1], d[0], 0]); tw = rng.normal(0, .6); q = rng.random()
         kink = rng.random() < .22; ks = rng.uniform(.4, .8)
-        seed = rng.random() < seeds; n0 = len(v)
+        seed = rng.random() < seeds; n0 = len(v); w *= 1.7 if seed else 1.
         for i in range(S + 1):
             t = i / S; ang = lean * t * 1.25 + (1.15 * max(0, t - ks) * 2 if kink else 0)
             if i:
                 o = o + (d * math.sin(ang) + np.array([0, 0, math.cos(ang)])) * L / S
-            ww = w * (1 - t ** 2.2 * (.92 if not seed else .45)) * (1 if not seed or t < .55 else 1 + 2.2 * (t - .55) / .45); s2 = sd * math.cos(tw * t) + np.array([0, 0, 1]) * math.sin(tw * t) * .3
+            ww = w * (1 - t ** 2.2 * (.92 if not seed else .45)) * (1 if not seed or t < .55 else 1 + 1.1 * (t - .55) / .45); s2 = sd * math.cos(tw * t) + np.array([0, 0, 1]) * math.sin(tw * t) * .3
             v += [o - s2 * ww, o + s2 * ww]; al += [t, t]; sh += [q * .35] * 2
             if i:
                 f.append((n0 + 2 * i - 2, n0 + 2 * i - 1, n0 + 2 * i + 1, n0 + 2 * i))
@@ -213,7 +213,7 @@ def build(seed=5, clear=1.7, wind=.42, density=1.):
     dry = m_leafy('DryGrass', (.40, .275, .115), (.56, .42, .20)); old = m_leafy('OldGrass', (.27, .20, .105), (.40, .32, .16))
     kinds = [tuft(rng, int(rng.integers(55, 100)), h, sp, dry if k % 3 else old, f'tuft{k}') for k, (h, sp) in enumerate([(.55, .30), (.42, .26), (.72, .34), (.34, .28), (.62, .30), (.26, .26), (.85, .34), (.48, .36), (.18, .22), (.13, .20)])]
     P, S, K = [], [], []
-    for r0, r1, dens, grow, ks in ((0, 9, 26, 1., None), (9, 28, 9, 1.05, None), (28, 75, 2.4, 1.25, None), (75, 190, .5, 1.9, None)):
+    for r0, r1, dens, grow, ks in ((0, 9, 26, 1., None), (9, 28, 9, 1.05, None), (28, 75, 4.2, 1.25, None), (75, 230, 1.5, 1.9, None)):
         cnt = int(math.pi * (r1 ** 2 - r0 ** 2) * dens * density); r = np.sqrt(rng.uniform(r0 ** 2, r1 ** 2, cnt)); a = rng.random(cnt) * 6.283; x, y = r * np.cos(a), r * np.sin(a)
         field = np.sin(x * .9 + 2 * np.sin(y * .37)) * np.sin(y * .8 + 1.7 * np.sin(x * .31)) + .5 * np.sin(x * 2.7 + y * 1.9)
         d = smooth(clear * .55, clear * 2.6, np.hypot(x * 1.15, (y + .7) * .72)); keep = rng.random(cnt) < d * np.clip(.62 + .55 * field, .10 if r0 < 9 else .3, 1)

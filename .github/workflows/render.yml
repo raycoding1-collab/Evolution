@@ -64,10 +64,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { pattern: "frames-*", path: all, merge-multiple: true }
-      - name: Put the frames on their own branch (overwritten by every run)
+      - name: Put the frames on their own branch, next to the shots already there
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          cd all; find . -type f | wc -l; du -sh .
+          U="https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git"; find all -type f | wc -l; du -sh all; mkdir out
+          git clone -q --depth 1 -b claude/evolution-frames "$U" old && rm -rf old/.git && cp -r old/. out/ || echo "no earlier frames"
+          cp -r all/. out/; cd out; for d in *; do echo "$d $(ls "$d" | wc -l)"; done
           git init -q -b claude/evolution-frames; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A; git commit -qm "Rendered frames from run ${{ github.run_id }}"
-          git push -qf "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" claude/evolution-frames
+          git add -A; git commit -qm "Rendered frames, last added by run ${{ github.run_id }}"; git push -qf "$U" claude/evolution-frames

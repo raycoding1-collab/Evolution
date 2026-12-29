@@ -57,7 +57,7 @@ Shots 14-16 repeat 1-3 on purpose: same framing, different world.
 - Each of the 20 parts renders its own share of the frames and saves as it goes, so a stopped part continues where it left off.
 - Measured on GitHub's machines (4 cores, 15 GB) at 1920 wide, 48 samples plus denoising: **4 to 10 minutes a frame**. The whole film
   (about 1,800 frames) is therefore roughly 10 to 15 hours of clock time on 20 machines, in two or three runs (6 hours is the limit per job).
-- Finished frames come back on the branch `claude/evolution-frames`, which every run overwrites.
+- Finished frames come back on the branch `claude/evolution-frames`, to which every run adds its shots.
 
 ## Where the proof shots stand
 | Shot | Files | State |

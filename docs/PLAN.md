@@ -22,7 +22,7 @@ About 75 seconds, 24 frames a second, wide cinema shape (2.39:1), finished at 19
 | 4 | 0:16 | The stone tumbles over grassland, a herd below | Chase, close behind | **A tree trunk** crosses the lens |
 | 5 | 0:20 | A spear. Standing stones, the first fields, a pyramid being built | Low, beside it, grass brushing the lens | **Chariot dust** swallows it |
 | 6 | 0:25 | An arrow, one of hundreds, over a castle siege | From above, looking down on armies | **Cannon smoke**, lit orange from inside |
-| 7 | 0:30 | A cannonball crosses between warships | Wide and still, it comes at us and passes the lens | It **punches through a sail**, canvas fills the frame |
+| 7 | 0:30 | A cannonball crosses between warships | We leave the smoke right behind it; it sits exactly where the arrow was | It **punches through a sail**, canvas fills the frame |
 | 8 | 0:35 | A bullet in extreme slow motion; a steam train and a factory behind | Macro, very shallow focus | **Steam** from the engine |
 | 9 | 0:41 | A 1940s fighter bursts out of the white, rolls past us | Aerial wide, long lens | **Cloud bank** |
 | 10 | 0:46 | A jet over a modern city at dusk | Chase from the wing | Its own **vapour cone** at the speed of sound |
@@ -55,9 +55,20 @@ Shots 14-16 repeat 1-3 on purpose: same framing, different world.
 ## How it gets rendered for free
 - The repository is public, so GitHub's standard machines cost nothing, and a free account runs 20 jobs at once.
 - Each of the 20 parts renders its own share of the frames and saves as it goes, so a stopped part continues where it left off.
-- Estimate, to be replaced by a measurement on a real scene: 40 minutes a frame at 1920 wide and 256 samples on a machine like this one,
-  about 1,800 frames, 20 machines: roughly 60 hours. At 128 samples plus denoising, roughly half that.
-- GitHub's machine size and time limit per job still have to be checked with a small test before the big render.
+- Measured on GitHub's machines (4 cores, 15 GB) at 1920 wide, 48 samples plus denoising: **4 to 10 minutes a frame**. The whole film
+  (about 1,800 frames) is therefore roughly 10 to 15 hours of clock time on 20 machines, in two or three runs (6 hours is the limit per job).
+- Finished frames come back on the branch `claude/evolution-frames`, which every run overwrites.
+
+## Where the proof shots stand
+| Shot | Files | State |
+|---|---|---|
+| 2 face | `film/shot02.py` | Built, rendering |
+| 3 throw | `film/shot03.py` | Built, rendering |
+| 6 arrow, castle siege | `film/siege.py`, `film/shot06.py` | Built, waiting for the farm |
+| 6 to 7 gun smoke | `film/smoke_sim.py`, `film/blast.py` | A real smoke simulation; the arrow becomes a dark shape in the glow, the ball appears in the same place |
+| 7 cannonball, sea battle | `film/sea.py`, `film/shot07.py` | Built, waiting for the farm |
+| 16 astronaut's throw | `film/astronaut.py`, `film/moonworld.py`, `film/shot16.py` | Built, waiting for the farm |
+| Sound for the proof reel | `film/sound.py`, `film/proof_reel.py` | Made from noise and tones; levels measured, never heard by the maker |
 
 ## Checked so far
 - Two captured baseball pitches (CMU clips 124_01 and 124_02) and many pick-up clips exist, already converted, on Hugging Face

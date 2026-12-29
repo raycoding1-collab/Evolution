@@ -5,9 +5,6 @@ on:
     paths: [film/farm.json]
 permissions:
   contents: read
-concurrency:
-  group: render
-  cancel-in-progress: false
 env:
   BLENDER: 4.5.18
 jobs:
@@ -59,6 +56,7 @@ jobs:
         with: { name: "frames-${{ matrix.part }}", path: frames, retention-days: 7, compression-level: 0, if-no-files-found: ignore }
   collect:
     needs: render
+    concurrency: { group: collect, cancel-in-progress: false }      # batches may overlap; they hand over one at a time
     if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
     permissions:
@@ -69,8 +67,12 @@ jobs:
       - name: Put the frames on their own branch, next to the shots already there
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          U="https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git"; find all -type f | wc -l; du -sh all; mkdir out
-          git clone -q --depth 1 -b claude/evolution-frames "$U" old && rm -rf old/.git && cp -r old/. out/ || echo "no earlier frames"
-          cp -r all/. out/; cd out; for d in *; do echo "$d $(ls "$d" | wc -l)"; done
-          git init -q -b claude/evolution-frames; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A; git commit -qm "Rendered frames, last added by run ${{ github.run_id }}"; git push -qf "$U" claude/evolution-frames
+          U="https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git"; find all -type f | wc -l; du -sh all
+          for try in 1 2 3 4 5; do                                                                   # if another batch handed over meanwhile, take its frames in and try again
+            rm -rf old out; mkdir out; H=$(git ls-remote "$U" refs/heads/claude/evolution-frames | cut -f1)
+            if [ -n "$H" ]; then git clone -q --depth 1 -b claude/evolution-frames "$U" old; H=$(git -C old rev-parse HEAD); rm -rf old/.git; cp -r old/. out/; fi
+            cp -r all/. out/; cd out; for d in *; do echo "$d $(ls "$d" | wc -l)"; done
+            git init -q -b claude/evolution-frames; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A; git commit -qm "Rendered frames, last added by run ${{ github.run_id }}"
+            if git push -q --force-with-lease="claude/evolution-frames:$H" "$U" claude/evolution-frames; then exit 0; fi; cd ..; sleep $((try * 7))
+          done; exit 1

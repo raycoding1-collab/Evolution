@@ -3,10 +3,9 @@
  "samples": 64,
  "format": "JPEG",
  "shots": {
-  "shot05": "1-104",
-  "shot09": "1-112",
-  "shot10": "1-104",
-  "shot06": "1-16"
+  "shot11": "1-99",
+  "shot12": "1-102",
+  "shot13": "1-108"
  },
- "note": "batch 1 of the full film: hand, herd, bullet"
+ "note": "batch 3: Moon rocket, orbit, starship"
 }

@@ -68,6 +68,7 @@ for f in fr:
         for m in ms: m.node_tree.nodes['FT'].outputs[0].default_value=T*(9 if nm!='ship' else 5)
     for nm,o,e in L_: o.data.energy=e*TL.level(nm,T)*(1+.25*mn.noise(Vector((T*17,4,2))))
     if prop: k=TL.S(16.7,17.3,T)*(1-TL.S(19.9,20.4,T)); prop.scale=(k,)*3; prop.hide_render=k<.02
+    W.fire_tick(f)
     if 'update' in ext: ext['update'](T)
     s.render.filepath=p+'.tmp' if not png else p; t1_=time.time()
     if not png: s.render.use_file_extension=False

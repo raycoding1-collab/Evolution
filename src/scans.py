@@ -103,6 +103,7 @@ def cards(name,kinds,P,size,suncol,skycol,flips=None,dens=1.0,contrast=1.35,fogk
     else: L(al.outputs[0],ip.inputs['Rotation'])
     o.visible_shadow=False; o.visible_diffuse=False; o.visible_glossy=False
     return o
-CAMREF=[]
+CAMREF=[]; CAMTRK=[]
 def bind_camera(cam):
     for x in CAMREF: x.inputs['Object'].default_value=cam
+    for c in CAMTRK: c.target=cam

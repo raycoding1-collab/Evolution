@@ -147,13 +147,30 @@ def savanna(thrower=True):
     def upd(T):
         if thrower and T>.95 and crew: [bpy.data.objects.remove(o) for o in crew]; crew.clear()
     return rig,dict(fstop=2.6,fill=((1,.84,.70),20,6),update=upd)
+FIRES=[]   # (value node holding the flipbook frame, phase, light, base energy)
+FC,FR=10,9
+def m_fireclip(ph,gain=2.6,dens=1.0):
+    """simulated fire (bake_fire.py): flipbook atlas, one cell per film frame"""
+    def fn(n):
+        im=bpy.data.images.get('fireclip') or SC.arr('fireclip',np.load(SC.CARDS+'/fire.npy').astype(np.float32)); fr=n('ShaderNodeValue').outputs[0]; FIRES.append([fr.node,ph,None,0])
+        u,v,_=n.sep(n('ShaderNodeTexCoord').outputs['UV']); c=n.math('MODULO',fr,FC); r=n.math('FLOOR',n.math('DIVIDE',n.math('ADD',fr,.01),FC)); q=n('ShaderNodeCombineXYZ',_0=n.math('DIVIDE',n.math('ADD',u,c),FC),_1=n.math('SUBTRACT',1.0,n.math('DIVIDE',n.math('SUBTRACT',n.math('ADD',r,1.0),v),FR))).outputs[0]
+        t=n('ShaderNodeTexImage',dict(image=im,interpolation='Cubic',extension='CLIP'),Vector=q); al=n.math('MULTIPLY',t.outputs[1],dens,clamp=True); e=n.emit(t.outputs[0],gain)
+        return n.mixs(al,n.transp(),SC.fogmix(n,e) if SC.lib.FOG else e)
+    return fn
+def fire_tick(f):
+    """advance every flipbook and let the light flicker with it"""
+    for nd,ph,L,e in FIRES:
+        i=(f+ph)%(FC*FR); nd.outputs[0].default_value=i
+        if L: L.data.energy=e*(1+.22*mn.noise(Vector((f*.31,ph,.5)))+.12*mn.noise(Vector((f*.93,ph,7.5))))
 def fire(p,s,parent=None):
-    m=mat('fire',lambda n: n.mixs(n.math('MULTIPLY',n.math('POWER',n.math('SUBTRACT',1.0,n('ShaderNodeLayerWeight',Blend=.4).outputs['Facing']),1.3),n.rng(n.noise(n.pos(),4/s,4),.3,.6)),n.transp(),n.emit(n.mix(n.attr('t'),(1,.55,.12),(1,.20,.015)),3.6)),False); v,f=ico(4); r=random.Random(int(p[0]*7))
-    for i in range(5):
-        h=s*r.uniform(.7,1.3); V=[]; T=[]
-        for q in v: t=(q[2]+1)/2; w=.28*s*(1-t)**.6*(.3+t*1.6)*(1+.5*mn.noise(Vector((q[0]*2,q[1]*2,t*3+i*5)))); V.append((q[0]*w*1.6+.15*s*math.sin(t*4+i),q[1]*w*1.6,t*h)); T.append(t)
-        o=mesh('flame',V,f,[m],attrs={'t':T},parent=parent); o.location=Vector(p)+Vector((r.uniform(-.2,.2)*s,r.uniform(-.2,.2)*s,0)); o.visible_shadow=False
-    light('POINT',Vector(p)+Vector((0,0,.8*s)),260*s*s,(1,.42,.13),.3*s,parent)
+    r=random.Random(int(p[0]*7)); p=Vector(p); h=2.9*s; w=h*.6*.5; m=mat('fire%d'%len(FIRES),m_fireclip(r.randrange(FC*FR)),False); fx=r.choice((-1,1))
+    o=mesh('flame',[(-w*fx,0,-.10*s),(w*fx,0,-.10*s),(w*fx,0,h-.10*s),(-w*fx,0,h-.10*s)],[(0,1,2,3)],[m],smooth=False,parent=parent); uv=o.data.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv',[0,0,1,0,1,1,0,1]); o.location=p; o.visible_shadow=False; o.visible_diffuse=False
+    c=o.constraints.new('LOCKED_TRACK'); c.track_axis='TRACK_NEGATIVE_Y'; c.lock_axis='LOCK_Z'; SC.CAMTRK.append(c)
+    # charred logs with glowing undersides
+    lm=mat('charlog',lambda n: n.adds(n.bsdf(n.mix(n.noise(n.obj(),14,4),(.012,.010,.009),(.07,.055,.045)),.9),n.emit((1,.16,.015),n.math('MULTIPLY',n.rng(n.noise(n.obj(),9,4),.56,.70),4.0)))); g=Geo()
+    for i in range(6): a=i/6*6.28+r.uniform(-.3,.3); d=Vector((math.cos(a),math.sin(a),0)); g.add(*tube([d*s*.52+Vector((0,0,.03*s)),d*s*.26+Vector((0,0,.13*s)),d*s*.02+Vector((0,0,.27*s))],[.055*s,.062*s,.045*s],9))
+    q=g.obj('logs',[lm],parent) if parent else g.obj('logs',[lm]); q.location=p; q.visible_shadow=False
+    E=260*s*s; L=light('POINT',p+Vector((0,0,.8*s)),E,(1,.42,.13),.3*s,parent); FIRES[-1][2]=L; FIRES[-1][3]=E
 
 # ================================================================== medieval
 def m_window(c=(1,.40,.11),st=2.4): return glow(c,st)
@@ -207,9 +224,11 @@ def medieval():
     for i in range(9): x=X0+30+i*19+r.uniform(-5,5); y=r.uniform(10,26); fire(Vector((x,y,hh(x,y))),r.uniform(.7,1.3))
     sr=np.random.default_rng(12); P=[(X0+sr.uniform(0,230),sr.uniform(12,62),0) for _ in range(46)]; P=[(a,b,hh(a,b)+sr.uniform(.5,5)) for a,b,_ in P]; SC.cards('msmoke',['smoke0','smoke2','smoke3','wisp0','wisp1','wisp2'],P,sr.uniform(4,12,46),(.95,.40,.24),(.16,.13,.19),flips=sr.choice([-1,1],46),dens=.42,roll=sr.uniform(-.4,.4,46),fade=(4,12),core=(.30,.09,.02),seed=12)
     import heroes as H
-    gg,ms,L,_=H.arrow(); ar=gg.obj('arr',[mat('va%d'%i,m) for i,m in enumerate(ms)]); fm=mat('ftip',lambda n:n.mixs(n.math('POWER',n.math('SUBTRACT',1.0,n('ShaderNodeLayerWeight',Blend=.4).outputs['Facing']),1.2),n.transp(),n.emit(n.mix(n.noise(n.obj(),6,3),(1,.20,.02),(1,.50,.10)),3.4)),False)
-    ffl=Geo(); t=np.linspace(0,1,14); ffl.add(*revolve(1.75-t*2.9,.012+.085*np.sin(np.minimum(t*2.2,1)*math.pi/2)*(1-t)**.8,12,False)); fl=ffl.obj('fl',[fm]); vol=empty('volley'); rr=np.random.default_rng(8); n=64
-    P=np.stack([rr.uniform(-34,26,n),rr.uniform(1.8,24,n),rr.uniform(-1.4,6.5,n)],1); R=np.stack([np.zeros(n),rr.normal(-.02,.04,n),rr.normal(0,.03,n)],1); scatter('volA',P,R,np.full(n,.55),[ar],vol); scatter('volF',P[::2]+np.array([0,0,0]),R[::2],np.full(len(P[::2]),.55),[fl],vol)
+    gg,ms,L,_=H.arrow(); ar=gg.obj('arr',[mat('va%d'%i,m) for i,m in enumerate(ms)]); fls=[]
+    for k in range(4):   # burning pitch below the head, flame dragged back along the shaft
+        o=mesh('fl%d'%k,[(1.72,0,-.42),(1.72,0,.42),(-1.35,0,.42),(-1.35,0,-.42)],[(0,1,2,3)],[mat('ftip%d'%k,m_fireclip(k*23,3.0),False)],smooth=False); uv=o.data.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv',[.2,.03,.8,.03,.8,.72,.2,.72]); fls.append(o)
+    vol=empty('volley'); rr=np.random.default_rng(8); n=64
+    P=np.stack([rr.uniform(-34,26,n),rr.uniform(1.8,24,n),rr.uniform(-1.4,6.5,n)],1); R=np.stack([np.zeros(n),rr.normal(-.02,.04,n),rr.normal(0,.03,n)],1); scatter('volA',P,R,np.full(n,.55),[ar],vol); scatter('volF',P[::2]+np.array([0,0,0]),R[::2],np.full(len(P[::2]),.55),fls,vol)
     def rig(T): u=T-6.2; return (T*24.0,0,4.3+.5*math.sin(u*.9)),(0,-.03*math.cos(u*.9),0)
     def key(T,f): p,_=rig(T); vol.location=(p[0]+(T-8)*1.6,0,4.3+.25*math.sin(T)); vol.keyframe_insert('location',frame=f)
     return rig,dict(key=key,fill=((.92,.80,.95),17,5))

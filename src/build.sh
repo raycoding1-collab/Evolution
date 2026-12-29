@@ -15,4 +15,4 @@ for s in open1 openf open2 open3 end; do $BLENDER -b --factory-startup -P $D/boo
 for s in savanna medieval sea industry clouds city orbit; do $BLENDER -b --factory-startup -P $D/film.py -- $O/frames $s $W $H $P; done
 for i in 0 1 2 3; do $BLENDER -b --factory-startup -P $D/comp.py -- $O/frames $O/png 1920 804 $i 4 & done; wait
 python3 $D/sound.py $O/score.wav
-ffmpeg -y -framerate 24 -i $O/png/%05d.png -i $O/score.wav -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -c:a aac -b:a 256k -shortest -movflags +faststart $O/evolution.mp4
+ffmpeg -y -framerate 24 -i $O/png/%05d.png -i $O/score.wav -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -af volume=-2.5dB -c:a aac -b:a 256k -shortest -movflags +faststart $O/evolution.mp4

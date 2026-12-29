@@ -30,8 +30,15 @@ def retime(rig):
         fc.update()
 
 
+_turned = {}
+
+
 def key(o, path, val, t, idx=-1):
-    setattr(o, path, val); o.keyframe_insert(path, frame=t, index=idx)
+    if path == 'rotation_quaternion':                                                    # q and -q are the same turn, but halfway between them is not: stay on the side of the last key
+        val = Quaternion(val); k = (o.id_data.name, getattr(o, 'name', '')); last = _turned.get(k)
+        if last and last.dot(val) < 0: val.negate()
+        _turned[k] = val.copy()
+    setattr(o, path, val); o.keyframe_insert(path, index=idx, frame=t)
 
 
 def stride(rig):

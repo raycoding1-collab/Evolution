@@ -50,3 +50,15 @@ def embers(at, towards, t0, n=500, speed=26., seed=1):
 
 def volumes(rate=2., steps=256, bounces=3):
     c = bpy.context.scene.cycles; c.volume_bounces = bounces; c.volume_step_rate = rate; c.volume_max_steps = steps
+
+
+def fade(m, keys):
+    """Thins or thickens a smoke material over time: (frame, share)."""
+    nt = m.node_tree; p = next(n for n in nt.nodes if n.type == 'PRINCIPLED_VOLUME'); v = nt.nodes.new('ShaderNodeValue')
+    for t, x in keys: v.outputs[0].default_value = x; v.outputs[0].keyframe_insert('default_value', frame=t)
+    for nm in ('Density', 'Emission Strength'):
+        k = nt.nodes.new('ShaderNodeMath'); k.operation = 'MULTIPLY'; s = p.inputs[nm]
+        if s.is_linked: nt.links.new(s.links[0].from_socket, k.inputs[0])
+        else: k.inputs[0].default_value = s.default_value
+        nt.links.new(v.outputs[0], k.inputs[1]); nt.links.new(k.outputs[0], s)
+    return v

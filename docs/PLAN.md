@@ -55,19 +55,21 @@ Shots 14-16 repeat 1-3 on purpose: same framing, different world.
 ## How it gets rendered for free
 - The repository is public, so GitHub's standard machines cost nothing, and a free account runs 20 jobs at once.
 - Each of the 20 parts renders its own share of the frames and saves as it goes, so a stopped part continues where it left off.
-- Measured on GitHub's machines (4 cores, 15 GB) at 1920 wide, 48 samples plus denoising: **4 to 10 minutes a frame**. The whole film
-  (about 1,800 frames) is therefore roughly 10 to 15 hours of clock time on 20 machines, in two or three runs (6 hours is the limit per job).
+- Measured on GitHub's machines (4 cores, 15 GB) at 1920 wide, 64 samples plus denoising: 264 frames took 3 h 15 min on 20 machines and 175 took
+  2 h 30 min, so about 75 frames an hour. The roughly 1,360 frames still missing need about 18 hours, in runs of at most 6 hours per job.
 - Finished frames come back on the branch `claude/evolution-frames`, to which every run adds its shots.
 
 ## Where the proof shots stand
+All five are rendered and assembled into a 20 second test video with sound (29 December). The rest waits for the owner's yes.
+
 | Shot | Files | State |
 |---|---|---|
-| 2 face | `film/shot02.py` | Built, rendering |
-| 3 throw | `film/shot03.py` | Built, rendering |
-| 6 arrow, castle siege | `film/siege.py`, `film/shot06.py` | Built, waiting for the farm |
+| 2 face | `film/shot02.py` | Finished, 108 frames. Pale specks by the mouth where the sun hits the beard: to fix before the final |
+| 3 throw | `film/shot03.py` | Finished, 67 frames |
+| 6 arrow, castle siege | `film/siege.py`, `film/shot06.py` | Finished, 92 frames, used up to 87 |
 | 6 to 7 gun smoke | `film/smoke_sim.py`, `film/blast.py` | A real smoke simulation; the arrow becomes a dark shape in the glow, the ball appears in the same place |
-| 7 cannonball, sea battle | `film/sea.py`, `film/shot07.py` | Built, waiting for the farm |
-| 16 astronaut's throw | `film/astronaut.py`, `film/moonworld.py`, `film/shot16.py` | Built, waiting for the farm |
+| 7 cannonball, sea battle | `film/sea.py`, `film/shot07.py` | Finished, 84 frames. No sailors on deck yet |
+| 16 astronaut's throw | `film/astronaut.py`, `film/moonworld.py`, `film/shot16.py` | Finished, frames 8 to 95 |
 | Sound for the proof reel | `film/sound.py`, `film/proof_reel.py` | Made from noise and tones; levels measured, never heard by the maker |
 
 ## Checked so far

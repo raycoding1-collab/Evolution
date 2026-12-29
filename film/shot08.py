@@ -20,7 +20,7 @@ for f in b.animation_data.action.fcurves:
     for k in f.keyframe_points: k.interpolation = 'LINEAR'
 END = 62; ob, sh = I.cloth(HIT, END, tipy); ob.location.z = Z; costume.store(ob, [x.astype(np.float32).ravel() for x in sh]); fl, sf = I.fluff(HIT + 1, None, END); fl.location.z = Z; costume.store(fl, [x.astype(np.float32).ravel() for x in sf])
 # breath of the engine
-white = blast.material_('Steam', 2.6, (.93, .94, .95), far=True, fill=(.75, .62, .54, .16)); smoke = blast.material_('Chuff', 2.0, (.62, .60, .59), far=True, fill=(.40, .33, .29, .10)); r = np.random.default_rng(4); eng = lambda t: Y0 + roll(t)
+white = blast.material_('Steam', 5.2, (.93, .94, .95), far=True, fill=(.75, .62, .54, .16)); smoke = blast.material_('Chuff', 2.0, (.62, .60, .59), far=True, fill=(.40, .33, .29, .10)); r = np.random.default_rng(4); eng = lambda t: Y0 + roll(t)
 for k, t in enumerate(range(-34, LAST, 13)): blast.puff(SMOKE, (I.TX, eng(max(1, t)) + 4.0, 4.0), (.05, -.12, 1), t, .85, smoke, float(r.random() * 6.28), 0, 1.4)
 for t, dy, s in ((58, .0, .34), (67, .3, .42), (76, .1, .5), (85, .5, .60)): blast.puff(SMOKE, (I.TX - 1.25, eng(t) + 3.7 + dy, .55), (-1, -.15 + .3 * dy, .22), t, s, white, float(r.random() * 6.28), 0, .5)
 for t, dy, s in ((92, .0, 1.05), (96, .5, 1.05), (99, -.5, 1.1)): e = path(t + 21); a = Vector((I.TX - 1.2, eng(t) + 3.9 + dy, .60)); blast.puff(SMOKE, a, (e - a + Vector((0, dy, .15))), t, s, white, float(r.random() * 6.28), 0, .4)

@@ -11,7 +11,7 @@ import astronaut as A
 KIND = dict(
     gnu=dict(torso=[(-.86, 1.02, .10, .13), (-.78, .99, .20, .23), (-.55, .98, .25, .28), (-.20, .97, .27, .31), (.15, 1.00, .27, .36), (.42, 1.06, .24, .38), (.62, 1.09, .17, .31), (.74, 1.10, .09, .18)],
              neck=[((0, .50, 1.18), .24), ((0, .72, 1.20), .19), ((0, .92, 1.20), .145)], head=[((0, .86, 1.24), .125), ((0, 1.00, 1.17), .115), ((0, 1.17, 1.02), .088), ((0, 1.30, .89), .078), ((0, 1.35, .84), .05)], head_sq=(.80, 1.15),
-             fore=(.46, .14, .98, .46), hind=(-.60, .14, .94, .50), r=(.105, .058, .040, .032), col=(.105, .085, .072), dark=(.016, .013, .012)),
+             fore=(.46, .14, .98, .46), hind=(-.60, .14, .94, .50), r=(.105, .058, .040, .032), col=(.062, .048, .038), dark=(.016, .013, .012)),
     horse=dict(torso=[(-.92, 1.20, .10, .14), (-.82, 1.18, .22, .25), (-.55, 1.17, .28, .31), (-.15, 1.14, .28, .31), (.25, 1.15, .27, .34), (.52, 1.17, .23, .36), (.70, 1.18, .17, .28), (.80, 1.18, .08, .15)],
                neck=[((0, .58, 1.30), .25), ((0, .80, 1.50), .185), ((0, .99, 1.70), .14), ((0, 1.10, 1.82), .11)], head=[((0, 1.06, 1.84), .115), ((0, 1.18, 1.77), .120), ((0, 1.36, 1.60), .085), ((0, 1.50, 1.46), .072), ((0, 1.545, 1.415), .045)], head_sq=(.74, 1.12),
                fore=(.54, .14, 1.12, .52), hind=(-.66, .15, 1.10, .58), r=(.12, .064, .043, .036), col=(.16, .075, .036), dark=(.014, .010, .009)))
@@ -21,7 +21,7 @@ def m_hide(name, col, dark):
     m, N = material(name); P = N.n('ShaderNodeTexCoord').outputs['Object']; z = N.n('ShaderNodeSeparateXYZ', Vector=P).outputs[2]; r = N.n('ShaderNodeObjectInfo').outputs['Random']; n = N.n('ShaderNodeTexNoise', Vector=P, Scale=3.5, Detail=8, Roughness=.6).outputs[0]
     st = N.n('ShaderNodeTexNoise', Vector=N.n('ShaderNodeVectorMath', dict(operation='MULTIPLY'), i0=P, i1=(1, 13, 1.)).outputs[0], Scale=1.3, Detail=5).outputs[0]; f = N.n('ShaderNodeTexNoise', Vector=N.n('ShaderNodeVectorMath', dict(operation='MULTIPLY'), i0=P, i1=(60, 60, 12.)).outputs[0], Scale=1., Detail=4).outputs[0]
     c = N.mix(N.ramp(n, .3, .7), tuple(.7 * v for v in col), tuple(1.35 * v for v in col)); c = N.mix(N.math('MULTIPLY', r, .5), c, tuple(.5 * v for v in col)); c = N.mix(N.math('MULTIPLY', N.ramp(st, .56, .72), .30 if col[0] < .13 else 0.), c, dark); c = N.mix(N.math('MAXIMUM', N.ramp(z, .75, .35), N.attr('dark').outputs['Fac']), c, dark); c = N.mix(N.ramp(z, .35, .0), c, (.12, .085, .055))
-    N.n('ShaderNodeOutputMaterial', Surface=hazed(N, N.n('ShaderNodeBsdfPrincipled', Base_Color=c, Roughness=.62, Sheen_Weight=.25, Normal=N.n('ShaderNodeBump', Height=N.math('ADD', n, N.math('MULTIPLY', f, .25)), Strength=.45, Distance=.03)))); return m
+    N.n('ShaderNodeOutputMaterial', Surface=hazed(N, N.n('ShaderNodeBsdfPrincipled', Base_Color=c, Roughness=.72, Specular_IOR_Level=.22, Normal=N.n('ShaderNodeBump', Height=N.math('ADD', n, N.math('MULTIPLY', f, .25)), Strength=.45, Distance=.03)))); return m
 
 
 def loft(rows, k=20):

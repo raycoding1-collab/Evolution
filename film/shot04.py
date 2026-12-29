@@ -25,7 +25,7 @@ free = lambda x, y: ~((np.abs(x + .1) < 2.9) & (y < 60)) & ~((np.abs(x + .5) < 3
 r = np.random.default_rng(6); dust = blast.material_('Dust', .55, (.62, .47, .32), far=True)
 for k in range(15): x, y = r.uniform(-44, 32), r.uniform(-110, 40); x += 9 * np.sign(x) if abs(x) < 9 else 0; blast.puff(SMOKE, (x, y, gz(x, y) - .5), (r.normal(0, .3), .9, .35), 1, r.uniform(2.6, 4.6), dust, float(r.random() * 6.28), int(r.integers(8, 30)), 2.2)
 blast.volumes(4., 96, 1)
-cam = look.camera(28, 8.); lerp = lambda a, b, x: a + (b - a) * min(1, max(0, x)) ** 2 * (3 - 2 * min(1, max(0, x)))
+cam = look.camera(28, 13.); lerp = lambda a, b, x: a + (b - a) * min(1, max(0, x)) ** 2 * (3 - 2 * min(1, max(0, x)))
 for t in range(0, LAST + 2):
     u = (t - 1) / (HIT - 1); p = path(t); d = (path(t + .5) - path(t - .5)).normalized(); a = math.radians(lerp(8, 82, (u - .30) / .62)); D = lerp(.50, CAM, u * 1.1); flat = Vector((d.x, d.y, 0)).normalized(); left = Vector((-1, 0, 0))
     pos = p - flat * math.cos(a) * D + left * math.sin(a) * D + Vector((0, 0, lerp(.10, .03, u))) + look.hand_held(t, .006, 3); w = (p - pos).normalized(); s_ = w.cross(Vector((0, 0, 1))).normalized(); up_ = s_.cross(w); th = 18 / 28

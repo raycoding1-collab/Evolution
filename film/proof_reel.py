@@ -1,8 +1,8 @@
-"""Sound for the proof reel.   python3 proof_reel.py out.wav   (frames: shot02 108, shot03 67, shot06+07 175 with 8 shared, shot16 frames 8-95)"""
+"""Sound for the proof reel.   python3 proof_reel.py out.wav   (frames: shot02 108, shot03 67, shot06 to 87 + shot07 84 with 2 shared, shot16 frames 8-95)"""
 import sys, numpy as np
 from sound import *
 F = 1 / 24.; G = .5                                         # half a second of black between the parts
-a2 = .4; a3 = a2 + 108 * F; e3 = a3 + 67 * F; a6 = e3 + G; a7 = a6 + 83 * F; e7 = a7 + 84 * F; a16 = e7 + G - 7 * F; e16 = a16 + 95 * F; END = e16 + .8; T = Track(END)
+a2 = .4; a3 = a2 + 108 * F; e3 = a3 + 67 * F; a6 = e3 + G; a7 = a6 + 85 * F; e7 = a7 + 84 * F; a16 = e7 + G - 7 * F; e16 = a16 + 95 * F; END = e16 + .8; T = Track(END)
 f = lambda a, k: a + (k - 1) * F
 # ---- the hunter: dawn wind, his breath, the throw
 T.bus = 9

@@ -6,7 +6,7 @@ from caveman_look import Nodes, material, link, smooth
 from savanna import direction, stone, mesh, scatter
 import astronaut as A
 
-SUN = (112., 13.); DOT = (27., 21.); GIANT = (-147., 11.5); G = 1.25
+SUN = (93., 14.); DOT = (27., 21.); GIANT = (-147., 11.5); G = 1.25
 
 
 def fbm2(x, y, seed, octaves, f0, gain=.5):
@@ -53,7 +53,7 @@ def sky():
     mw = N.n('ShaderNodeVectorMath', dict(operation='DOT_PRODUCT'), i0=V, i1=(.35, .55, .76)).outputs['Value']; dust = N.n('ShaderNodeTexNoise', Vector=V, Scale=5, Detail=9, Roughness=.65).outputs[0]; band = N.math('MULTIPLY', N.math('EXPONENT', N.math('MULTIPLY', N.math('MULTIPLY', mw, mw), -14.)), N.ramp(dust, .38, .75)); mk = N.n('ShaderNodeVectorMath', dict(operation='SCALE'), i0=(.0065, .0060, .0072), Scale=band).outputs[0]
     cam = N.n('ShaderNodeLightPath').outputs['Is Camera Ray']; tot = N.n('ShaderNodeVectorMath', dict(operation='ADD'), i0=tot, i1=mk).outputs[0]; N.n('ShaderNodeOutputWorld', Surface=N.n('ShaderNodeBackground', Color=N.mix(cam, (.0035, .0038, .0045), tot), Strength=1.))
     l = bpy.data.lights.new('Sun', 'SUN'); l.energy = 9.5; l.color = (1, .965, .92); l.angle = math.radians(.35); o = link('Sun', l); o.rotation_euler = direction(*SUN).to_track_quat('Z', 'Y').to_euler()
-    l = bpy.data.lights.new('PlanetShine', 'SUN'); l.energy = .22; l.color = (1, .82, .62); l.angle = math.radians(24); o = link('PlanetShine', l); o.rotation_euler = direction(GIANT[0], 25).to_track_quat('Z', 'Y').to_euler()
+    l = bpy.data.lights.new('PlanetShine', 'SUN'); l.energy = .55; l.color = (1, .82, .62); l.angle = math.radians(24); o = link('PlanetShine', l); o.rotation_euler = direction(GIANT[0], 25).to_track_quat('Z', 'Y').to_euler()
 
 
 def giant(D=5200., deg=16.5):
@@ -102,10 +102,15 @@ def build(prints, ship_at=(-158., 66.)):
     q = np.linspace(-1, 1, 1001); ax = np.sign(q) * (np.abs(q) * 5.2 + np.abs(q) ** 9 * 1400); X, Y = np.meshgrid(ax, ax); Z = land.z(X, Y); n = len(q); i = np.arange(n * n).reshape(n, n); f = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     m = bpy.data.meshes.new('Land'); m.vertices.add(n * n); m.vertices.foreach_set('co', np.stack([X, Y, Z], -1).astype(np.float32).ravel()); m.loops.add(len(f) * 4); m.loops.foreach_set('vertex_index', f.astype(np.int32).ravel()); m.polygons.add(len(f)); m.polygons.foreach_set('loop_start', np.arange(len(f), dtype=np.int32) * 4); m.update(calc_edges=True); m.validate(); m.polygons.foreach_set('use_smooth', [True] * len(m.polygons)); m.materials.append(d); link('Land', m)
     rg = np.random.default_rng(12); from savanna import m_rock; mt, N = material('MoonRock'); P = N.n('ShaderNodeTexCoord').outputs['Object']; a = N.n('ShaderNodeTexNoise', Vector=P, Scale=3, Detail=10, Roughness=.65).outputs[0]; b = N.n('ShaderNodeTexNoise', Vector=P, Scale=25, Detail=8, Roughness=.7).outputs[0]; p = N.n('ShaderNodeBsdfPrincipled', Base_Color=N.mix(a, (.055, .049, .045), (.125, .110, .098)), Roughness=1., Normal=N.n('ShaderNodeBump', Height=N.math('ADD', a, N.math('MULTIPLY', b, .4)), Strength=1., Distance=.05)); N.set(p, 'Specular IOR Level', .1); N.n('ShaderNodeOutputMaterial', Surface=p)
-    st = [stone(rg, f'moonrock{k}', mt, 4, .34) for k in range(8)]; c = 15000; r = rg.random(c) ** .8 * 120; a = rg.random(c) * 6.283; x, y = r * np.cos(a), r * np.sin(a); s = .004 * rg.random(c) ** -.75; s = np.minimum(s, np.where(r < 3.2, .022, np.where(r < 9, .11, np.where(r < 40, .45, 1.6)))) * (1 + r / 40); keep = np.array([min([math.hypot(px - i_, py - j_) for px, py, _, _ in prints] or [9]) > .20 for i_, j_ in zip(x, y)]); x, y, s, r = x[keep], y[keep], s[keep], r[keep]; k = len(x)
+    st = [stone(rg, f'moonrock{k}', mt, 4, .34) for k in range(8)]; c = 15000; r = rg.random(c) ** .8 * 120; a = rg.random(c) * 6.283; x, y = r * np.cos(a), r * np.sin(a); s = .004 * rg.random(c) ** -.75; s = np.minimum(s, np.where(r < 3.2, .022, np.where(r < 9, .11, np.where(r < 40, .40, .75)))) * (1 + r / 40); keep = np.array([min([math.hypot(px - i_, py - j_) for px, py, _, _ in prints] or [9]) > .20 for i_, j_ in zip(x, y)]); x, y, s, r = x[keep], y[keep], s[keep], r[keep]; k = len(x)
     scatter('MoonRocks', st, np.c_[x, y, land.z(x, y, False) + s * .12], np.c_[rg.normal(0, .5, (k, 2)), rg.random(k) * 6.28], s, rg.integers(0, 8, k))
-    # sharp mountains: no air, so no haze
-    t = np.linspace(0, 6.2832, 2001); u = np.linspace(0, 1, 130); T, U_ = np.meshgrid(t, u); R = 1150 + 1500 * U_; x, y = R * np.cos(T), R * np.sin(T); h = np.zeros_like(x); amp = 1.; w = np.ones_like(x); f = 1 / 620
-    for k in range(8):                                       # ridged noise: crests stay sharp, valleys fill with dust
-        v = np.clip(1 - np.abs(fbm2(x, y, 60 + k, 1, f * 6.283)) * 1.5, 0, 1) ** 1.35; h += amp * v * w; w = np.clip(v * 1.35, 0, 1); amp *= .46; f *= 2.05
-    big = np.clip(.55 + .75 * fbm2(np.cos(T) * 2.2, np.sin(T) * 2.2, 81, 3, 1.), .06, 1.25); h = 150 * h * big * smooth(.02, .42, U_) * smooth(1.02, .72, U_) - 14 * (1 - U_); i = np.arange(x.size).reshape(x.shape); link('Mountains', mesh('Mountains', np.stack([x, y, h], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4), mt)); ship(ship_at, land); return land
+    # Mountains as on the real Moon: huge, rounded, battered by impacts. No air, so no haze: only the hard shadow side tells the distance.
+    t = np.linspace(0, 6.2832, 2401); u = np.linspace(0, 1, 170); T, U_ = np.meshgrid(t, u); R = 900 + 4700 * U_ ** 1.2; x, y = R * np.cos(T), R * np.sin(T); h = np.zeros_like(x); g = np.random.default_rng(31); wx, wy = 260 * fbm2(x, y, 60, 4, 1 / 900), 260 * fbm2(x, y, 61, 4, 1 / 900)
+    for k in range(46): a = g.random() * 6.2832; q = g.uniform(2300, 4700); r_ = g.uniform(420, 1150); H = r_ * g.uniform(.24, .44); d = np.hypot(x + wx - q * np.cos(a), (y + wy - q * np.sin(a)) * g.uniform(.8, 1.25)) / r_; h = np.maximum(h, H * np.exp(-d ** 1.7 * 1.1)) + .22 * H * np.exp(-d ** 2)
+    rough = fbm2(x, y, 62, 6, 1 / 170, .55); h = h * (1 + .10 * rough) + 5 * rough * smooth(.05, .3, U_)
+    for k in range(420): a = g.random() * 6.2832; q = g.uniform(1000, 5000); r_ = min(26 / g.random() ** .6, 190); m_ = (np.abs(x - q * np.cos(a)) < 2 * r_) & (np.abs(y - q * np.sin(a)) < 2 * r_); d = np.hypot(x[m_] - q * np.cos(a), y[m_] - q * np.sin(a)) / r_; h[m_] += r_ * .20 * np.where(d < 1, (d ** 2 - 1) * .8 + .2, .2 * np.exp(-((d - 1) / .3) ** 2))
+    h = h - 16 * (1 - smooth(0, .12, U_)); i = np.arange(x.size).reshape(x.shape); mm = mt.copy(); mm.name = 'FarRock'
+    for nd in mm.node_tree.nodes:                                                         # the same rock, with grain that suits kilometres
+        if nd.bl_idname == 'ShaderNodeTexNoise': nd.inputs['Scale'].default_value = .012 if nd.inputs['Scale'].default_value < 10 else .11
+        if nd.bl_idname == 'ShaderNodeBump': nd.inputs['Distance'].default_value = 9.
+    link('Mountains', mesh('Mountains', np.stack([x, y, h], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4), mm)); ship(ship_at, land); return land

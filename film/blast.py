@@ -6,12 +6,17 @@ from caveman_look import Nodes, link
 FRAMES = 60; ORIGIN = Vector((.8, 4., 3.1))          # the muzzle, seen from the corner of the simulated box
 
 
-def material_(name, dense=9., col=(.80, .78, .75), glow=None, t0=0.):
+def material_(name, dense=9., col=(.80, .78, .75), glow=None, t0=0., far=False):
     """glow: (strength, fade in frames) of the fire inside, starting on film frame t0."""
     m = bpy.data.materials.new(name); m.use_nodes = True; m.node_tree.nodes.clear(); N = Nodes(m.node_tree); den = N.attr('density').outputs['Fac']; P = N.n('ShaderNodeTexCoord').outputs['Object']
     n = N.n('ShaderNodeTexNoise', Vector=P, Scale=2.6, Detail=6, Roughness=.68, Distortion=.4).outputs[0]; n2 = N.n('ShaderNodeTexNoise', Vector=P, Scale=9., Detail=4, Roughness=.65).outputs[0]; er = N.math('ADD', N.math('MULTIPLY', N.ramp(n, .70, .32), .42), N.math('MULTIPLY', N.ramp(n2, .70, .32), .16)); dd = N.math('MULTIPLY', N.math('MAXIMUM', N.math('SUBTRACT', den, N.math('MULTIPLY', er, N.ramp(den, .0, 1.3, .35, 1.))), 0.), 1.35)          # noise eats into the edges: cauliflower, not balloon
+    if far: dd = N.math('MULTIPLY', den, N.math('ADD', .30, N.math('MULTIPLY', N.ramp(N.n('ShaderNodeTexNoise', Vector=P, Scale=1.7, Detail=2.5, Roughness=.7).outputs[0], .30, .66), 1.1)))          # seen from far away: one simple noise is enough
     k = dict(Color=(*col, 1), Density=N.math('MULTIPLY', dd, dense), Anisotropy=.30); p = N.n('ShaderNodeVolumePrincipled', **k)
     if glow:
+        rag = None if far else N.n('ShaderNodeTexNoise', Vector=N.n('ShaderNodeVectorMath', dict(operation='MULTIPLY'), i0=P, i1=(.8, 1.5, 1.5)).outputs[0], Scale=1.5, Detail=7, Roughness=.62, Distortion=.6).outputs[0]
+        cut = N.n('ShaderNodeValue').outputs[0]          # the first burst is torn to ragged tongues, not a round balloon
+        for t in range(-1, 23): q = min(1., max(0., (t - 7) / 14)); cut.default_value = .56 * (1 - q * q * (3 - 2 * q)); cut.keyframe_insert('default_value', frame=t0 + t)
+        if not far: dd = N.math('MULTIPLY', dd, N.n('ShaderNodeMapRange', dict(interpolation_type='SMOOTHSTEP'), Value=N.math('SUBTRACT', rag, cut), From_Min=-.07, From_Max=.07).outputs[0]); N.set(p, 'Density', N.math('MULTIPLY', dd, dense))
         hot = N.n('ShaderNodeVectorMath', dict(operation='LENGTH'), i0=N.n('ShaderNodeVectorMath', dict(operation='MULTIPLY'), i0=N.n('ShaderNodeVectorMath', dict(operation='SUBTRACT'), i0=P, i1=(2.4, 4., 3.1)).outputs[0], i1=(.42, 1., 1.)).outputs[0]).outputs['Value']; core = N.math('POWER', N.ramp(hot, 0., 1.9, 1, 0), 1.6); v = N.n('ShaderNodeValue'); s = v.outputs[0]
         for t in range(-1, glow[1] + 8): s.default_value = 0. if t < 0 else glow[0] * math.exp(-t / glow[1] * 2.6); s.keyframe_insert('default_value', frame=t0 + t)
         N.set(p, 'Emission Color', N.mix(core, (1., .13, .015), (1., .46, .14))); N.set(p, 'Emission Strength', N.math('MULTIPLY', N.math('MULTIPLY', core, dd), s))

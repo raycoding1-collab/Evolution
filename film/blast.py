@@ -23,9 +23,9 @@ def material_(name, dense=9., col=(.80, .78, .75), glow=None, t0=0., far=False):
     N.n('ShaderNodeOutputMaterial', Volume=p); return m
 
 
-def puff(cache, at, towards, t0, scale=1., mat=None, roll=0., offset=0, step=1.):
+def puff(cache, at, towards, t0, scale=1., mat=None, roll=0., offset=0, step=0.):
     """One shot of smoke leaving `at` towards `towards`, fired on film frame t0."""
-    f = sorted(glob.glob(os.path.join(cache, 'data', '*.vdb'))); assert len(f) >= FRAMES, (cache, len(f)); v = bpy.data.volumes.new('Smoke'); v.filepath = f[0]; v.is_sequence = True; v.frame_duration = FRAMES - offset; v.frame_start = t0; v.frame_offset = offset; v.sequence_mode = 'CLIP' if not offset else 'EXTEND'; v.materials.append(mat); v.render.step_size = 0.; v.velocity_scale = 0.    # otherwise Blender swells the smoke's shell by its speed and hangs for minutes with motion blur on
+    f = sorted(glob.glob(os.path.join(cache, 'data', '*.vdb'))); assert len(f) >= FRAMES, (cache, len(f)); v = bpy.data.volumes.new('Smoke'); v.filepath = f[0]; v.is_sequence = True; v.frame_duration = FRAMES - offset; v.frame_start = t0; v.frame_offset = offset; v.sequence_mode = 'CLIP' if not offset else 'EXTEND'; v.materials.append(mat); v.render.step_size = step; v.velocity_scale = 0.    # otherwise Blender swells the smoke's shell by its speed and hangs for minutes with motion blur on
     o = link('Smoke', v); o.rotation_mode = 'QUATERNION'; o.scale = (scale,) * 3; q = Vector(towards).to_track_quat('X', 'Z') @ Quaternion((1, 0, 0), roll); o.rotation_quaternion = q; o.location = Vector(at) - q @ (ORIGIN * scale); return o
 
 

@@ -28,7 +28,7 @@ for o in (hero, vol):
 m = blast.material_('GunSmoke', 3.4, glow=(80., 17), t0=FIRE); mz = siege.MUZZLE; up = Vector((-.03, -1., .10)); blast.puff(SMOKE, mz + Vector((0, -.2, 0)), up, FIRE, 2.0, m); blast.flash(mz + Vector((0, -2.4, .3)), FIRE, 26000., 9, .7); blast.embers(mz + Vector((0, -.4, 0)), up, FIRE, 700, 34.)
 gun = bpy.data.objects['Bombard']
 for t in range(FIRE - 1, LAST + 1): s = max(0, t - FIRE); key(gun, 'location', mz + Vector((0, .55 * (1 - math.exp(-s * .8)), 0)), t)
-old = blast.material_('OldSmoke', 1.6, (.62, .58, .55)); [blast.puff(SMOKE, p, d, 1, s, old, r_, 26) for p, d, s, r_ in ((Vector((-47, 116, 12)), (.5, -.1, 1), 2.6, 1.), (Vector((60, 128, 14)), (.45, .1, 1), 3.2, 2.), (Vector((-70, 60, 2)), (.6, .1, 1), 2.4, .4))]
+old = blast.material_('OldSmoke', 1.6, (.62, .58, .55), far=True); [blast.puff(SMOKE, p, d, 1, s, old, r_, 26, 1.6) for p, d, s, r_ in ((Vector((-47, 116, 12)), (.5, -.1, 1), 2.6, 1.), (Vector((60, 128, 14)), (.45, .1, 1), 3.2, 2.), (Vector((-70, 60, 2)), (.6, .1, 1), 2.4, .4))]
 blast.volumes(2.5, 200, 3)
 cam = look.camera(28, 10.); lerp = lambda a, b, x: a + (b - a) * min(1, max(0, x)) ** 2 * (3 - 2 * min(1, max(0, x)))
 for t in range(1, LAST + 1):                                       # the arrow keeps its place in the picture; the world swings round it

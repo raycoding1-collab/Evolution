@@ -24,12 +24,12 @@ fwd = Vector((.02, 1., .10)); own = blast.material_('GunSmoke', 3.2, glow=(6., 3
 far = blast.material_('FarSmoke', 6., (.80, .77, .73)); r = np.random.default_rng(5); port = [2.6, 5.0]
 def broadside(e, fr, us, side, scale=1.25):
     for t, u, z in zip(fr, us, r.choice(port, len(us))):
-        sc.frame_set(max(1, int(t))); bpy.context.view_layer.update(); W = e.matrix_world; c = W @ Vector(sea.hull_at(u, z, side)); d = (W.to_3x3() @ Vector((r.normal(0, .06), side, .08))).normalized(); m = blast.material_('Broadside', 6., (.80, .77, .73), glow=(130., 6), t0=int(t), far=True); blast.puff(SMOKE, c + d * 1.4, d, int(t), scale, m, float(r.random() * 6.28)); blast.flash(c + d * 3., int(t), 9000., 5, .5)
+        sc.frame_set(max(1, int(t))); bpy.context.view_layer.update(); W = e.matrix_world; c = W @ Vector(sea.hull_at(u, z, side)); d = (W.to_3x3() @ Vector((r.normal(0, .06), side, .08))).normalized(); m = blast.material_('Broadside', 6., (.80, .77, .73), glow=(130., 6), t0=int(t), far=True); blast.puff(SMOKE, c + d * 1.4, d, int(t), scale, m, float(r.random() * 6.28), 0, .7); blast.flash(c + d * 3., int(t), 9000., 5, .5)
 broadside(enemy, [17, 22, 28, 35, 43, 52], [.84, .68, .52, .76, .36, .20], 1, 1.9); broadside(s2, [-20, 8, 30, 36, 58], [.7, .3, .55, .8, .42], -1, 2.4); broadside(s3, [-10, 14, 47], [.4, .6, .75], 1, 2.5)
 bank = blast.material_('Bank', 1.5, (.72, .70, .68), far=True)                                       # old smoke lying on the water
-for p, d, s, o_ in (((-120, 180, 1), (1, .2, .12), 6., 30), ((60, 235, 2), (1, -.1, .1), 6.5, 24), ((-60, 380, 2), (1, .1, .1), 9., 28), ((150, 330, 2), (-1, .1, .12), 9., 22), ((-260, 400, 2), (1, 0, .1), 10., 26), ((22, 150, 1), (1, .3, .15), 3.6, 28)): blast.puff(SMOKE, p, d, 1, s, bank, float(r.random() * 6.28), o_)
+for p, d, s, o_ in (((-120, 180, 1), (1, .2, .12), 6., 30), ((60, 235, 2), (1, -.1, .1), 6.5, 24), ((-60, 380, 2), (1, .1, .1), 9., 28), ((150, 330, 2), (-1, .1, .12), 9., 22), ((-260, 400, 2), (1, 0, .1), 10., 26), ((22, 150, 1), (1, .3, .15), 3.6, 28)): blast.puff(SMOKE, p, d, 1, s, bank, float(r.random() * 6.28), o_, 3.)
 spout = blast.material_('Spout', 16., (.95, .97, 1.), far=True)                                         # shot falling short
-for p, t, s in (((-15, 78, -1.5), 14, .8), ((27, 96, -1.5), 40, .9), ((-34, 118, -1.5), 57, 1.)): blast.puff(SMOKE, p, (.10, 0, 1), t, s, spout, 1.)
+for p, t, s in (((-15, 78, -1.5), 14, .8), ((27, 96, -1.5), 40, .9), ((-34, 118, -1.5), 57, 1.)): blast.puff(SMOKE, p, (.10, 0, 1), t, s, spout, 1., 0, .4)
 blast.volumes(4., 128, 2); cam = look.camera(28, 10.); lerp = lambda a, b, x: a + (b - a) * min(1, max(0, x)) ** 2 * (3 - 2 * min(1, max(0, x)))
 for t in range(1, LAST + 1):
     u = (t - 1) / (LAST - 1); d = head(t); side = Vector((d.y, -d.x, 0)).normalized(); up_ = side.cross(d); a = lerp(.30, -.10, u); h = lerp(.12, .055, u * 4); back = lerp(.92, .86, u)

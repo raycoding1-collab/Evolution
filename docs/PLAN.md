@@ -1,7 +1,7 @@
 # Evolution, the remake: plan
 
 Status: in progress. **The owner decided: everything in Blender, $0, no AI-generated footage or images, and the final render split into
-20 parts that run at the same time on GitHub.** The four proof shots come first.
+20 parts that run at the same time on GitHub.** The proof shots were approved on 29 December; all 17 shots are now built and rendering.
 
 ## The idea in one line
 A man at dawn throws a stone at the Moon. The throw takes 300,000 years to arrive.
@@ -38,7 +38,7 @@ Shots 14-16 repeat 1-3 on purpose: same framing, different world.
 
 ## Fixes for what went wrong
 - **Transitions.** Every change is hidden behind something physical that covers the whole frame, and it is a different thing
-  each time. The two worlds are never on screen together. No glowing ring, no dissolve.
+  each time. The cut sits where both sides are the same smoke, cloud or glare, blended over 2 to 7 frames so no seam shows. No glowing ring.
 - **Scale.** Macro, wide, chase, from above, from below. The bullet fills the frame, the rocket does not fit in it.
 - **The throws.** Built on captured human motion, not hand-typed poses. The stone stays in the hand until the release frame, then
   leaves in the direction the hand was moving. The astronaut gets his own performance, not a copy of the caveman's.
@@ -59,18 +59,25 @@ Shots 14-16 repeat 1-3 on purpose: same framing, different world.
   2 h 30 min, so about 75 frames an hour. The roughly 1,360 frames still missing need about 18 hours, in runs of at most 6 hours per job.
 - Finished frames come back on the branch `claude/evolution-frames`, to which every run adds its shots.
 
-## Where the proof shots stand
-All five are rendered and assembled into a 20 second test video with sound (29 December). The rest waits for the owner's yes.
+## Where the shots stand
+The order, lengths and blends of the final film are in `film/edit.py`; pictures (`film/assemble.py`) and sound (`film/score.py`) both read it.
 
-| Shot | Files | State |
+| Shot | Main files | State |
 |---|---|---|
-| 2 face | `film/shot02.py` | Finished, 108 frames. Pale specks by the mouth where the sun hits the beard: to fix before the final |
-| 3 throw | `film/shot03.py` | Finished, 67 frames |
-| 6 arrow, castle siege | `film/siege.py`, `film/shot06.py` | Finished, 92 frames, used up to 87 |
-| 6 to 7 gun smoke | `film/smoke_sim.py`, `film/blast.py` | A real smoke simulation; the arrow becomes a dark shape in the glow, the ball appears in the same place |
-| 7 cannonball, sea battle | `film/sea.py`, `film/shot07.py` | Finished, 84 frames. No sailors on deck yet |
-| 16 astronaut's throw | `film/astronaut.py`, `film/moonworld.py`, `film/shot16.py` | Finished, frames 8 to 95 |
-| Sound for the proof reel | `film/sound.py`, `film/proof_reel.py` | Made from noise and tones; levels measured, never heard by the maker |
+| 1 hand and stone | `shot01.py`, `pick.py`, `stone.py` | Built, on the farm |
+| 2 face | `shot02.py`, `caveman_look.py` | Rendered once; redone because of a pale tuft of beard in the sun |
+| 3 throw | `shot03.py`, `throw_motion.py` | Rendered |
+| 4 stone over the herd | `shot04.py`, `beasts.py`, `savanna.py` | Built, on the farm |
+| 5 spear, old kingdoms | `shot05.py`, `ancient.py` | Built, on the farm |
+| 6 arrow, siege | `shot06.py`, `siege.py`, `blast.py` | Rendered; frames 1 to 16 redone |
+| 7 cannonball, sea battle | `shot07.py`, `sea.py` | Rendered once; redone with 324 sailors |
+| 8 bullet, steam | `shot08.py`, `industry.py` | Built, on the farm |
+| 9 fighter, 10 jet | `shot09.py`, `shot10.py`, `aircraft.py`, `clouds.py`, `city.py` | Built, on the farm |
+| 11 Moon rocket, 12 orbit, 13 starship | `shot11.py`, `shot12.py`, `shot13.py`, `space.py`, `moonworld.py` | Built, on the farm |
+| 14 glove, 15 face in the visor | `shot14.py`, `shot15.py`, `astronaut.py` | Built |
+| 16 astronaut's throw | `shot16.py`, `astro_motion.py` | Rendered |
+| 17 the stone alone, title | `shot17.py` | Built |
+| Sound | `sound.py`, `score.py` | Made from noise and tones; levels measured, never heard by the maker |
 
 ## Checked so far
 - Two captured baseball pitches (CMU clips 124_01 and 124_02) and many pick-up clips exist, already converted, on Hugging Face

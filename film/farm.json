@@ -3,9 +3,9 @@
  "samples": 64,
  "format": "JPEG",
  "shots": {
-  "shot11": "1-99",
-  "shot12": "1-102",
-  "shot13": "1-108"
+  "shot05": "1-104",
+  "shot09": "1-112",
+  "shot06": "1-16"
  },
- "note": "batch 3: Moon rocket, orbit, starship"
+ "note": "batch 2: spear, fighter, start of the arrow"
 }

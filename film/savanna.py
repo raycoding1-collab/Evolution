@@ -175,7 +175,7 @@ def scatter(name, kinds, pts, rot, scl, pick, wind=0.):
         L(T.outputs['Seconds'], mt.inputs[0]); L(mt.outputs[0], cb.inputs[0]); L(P.outputs[0], vm.inputs[0]); L(cb.outputs[0], vm.inputs[1])
         no = n('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = .55; no.inputs['Detail'].default_value = 2.5; L(vm.outputs[0], no.inputs['Vector'])
         a = n('ShaderNodeVectorMath'); a.operation = 'SUBTRACT'; a.inputs[1].default_value = (.5, .28, .5); L(no.outputs['Color'], a.inputs[0]); b = n('ShaderNodeVectorMath'); b.operation = 'MULTIPLY'; b.inputs[1].default_value = (wind, wind, 0); L(a.outputs[0], b.inputs[0])
-        ri = n('GeometryNodeRotateInstances'); ri.inputs['Local Space'].default_value = False; L(last, ri.inputs[0]); L(b.outputs[0], ri.inputs['Rotation']); last = ri.outputs[0]
+        ri = n('GeometryNodeRotateInstances'); ri.inputs['Local Space'].default_value = False; L(last, ri.inputs[0]); L(b.outputs[0], ri.inputs['Rotation']); L(P.outputs[0], ri.inputs['Pivot Point']); last = ri.outputs[0]   # each lean about its own root, not the origin
     L(last, u.inputs[0]); o.modifiers.new('scatter', 'NODES').node_group = g; return o
 
 

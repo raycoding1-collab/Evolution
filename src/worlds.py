@@ -163,8 +163,8 @@ def fire_tick(f):
         i=(f+ph)%(FC*FR); nd.outputs[0].default_value=i
         if L: L.data.energy=e*(1+.22*mn.noise(Vector((f*.31,ph,.5)))+.12*mn.noise(Vector((f*.93,ph,7.5))))
 def fire(p,s,parent=None):
-    r=random.Random(int(p[0]*7)); p=Vector(p); h=2.9*s; w=h*.6*.5; m=mat('fire%d'%len(FIRES),m_fireclip(r.randrange(FC*FR)),False); fx=r.choice((-1,1))
-    o=mesh('flame',[(-w*fx,0,-.10*s),(w*fx,0,-.10*s),(w*fx,0,h-.10*s),(-w*fx,0,h-.10*s)],[(0,1,2,3)],[m],smooth=False,parent=parent); uv=o.data.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv',[0,0,1,0,1,1,0,1]); o.location=p; o.visible_shadow=False; o.visible_diffuse=False
+    r=random.Random(int(p[0]*7)); p=Vector(p); h=2.0*s; w=h*.844*.5; m=mat('fire%d'%len(FIRES),m_fireclip(r.randrange(FC*FR)),False); fx=r.choice((-1,1))
+    o=mesh('flame',[(-w*fx,0,-.02*s),(w*fx,0,-.02*s),(w*fx,0,h-.02*s),(-w*fx,0,h-.02*s)],[(0,1,2,3)],[m],smooth=False,parent=parent); uv=o.data.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv',[0,0,1,0,1,1,0,1]); o.location=p; o.visible_shadow=False; o.visible_diffuse=False
     c=o.constraints.new('LOCKED_TRACK'); c.track_axis='TRACK_NEGATIVE_Y'; c.lock_axis='LOCK_Z'; SC.CAMTRK.append(c)
     # charred logs with glowing undersides
     lm=mat('charlog',lambda n: n.adds(n.bsdf(n.mix(n.noise(n.obj(),14,4),(.012,.010,.009),(.07,.055,.045)),.9),n.emit((1,.16,.015),n.math('MULTIPLY',n.rng(n.noise(n.obj(),9,4),.56,.70),4.0)))); g=Geo()
@@ -226,7 +226,7 @@ def medieval():
     import heroes as H
     gg,ms,L,_=H.arrow(); ar=gg.obj('arr',[mat('va%d'%i,m) for i,m in enumerate(ms)]); fls=[]
     for k in range(4):   # burning pitch below the head, flame dragged back along the shaft
-        o=mesh('fl%d'%k,[(1.72,0,-.42),(1.72,0,.42),(-1.35,0,.42),(-1.35,0,-.42)],[(0,1,2,3)],[mat('ftip%d'%k,m_fireclip(k*23,3.0),False)],smooth=False); uv=o.data.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv',[.2,.03,.8,.03,.8,.72,.2,.72]); fls.append(o)
+        o=mesh('fl%d'%k,[(1.72,0,-.42),(1.72,0,.42),(-1.35,0,.42),(-1.35,0,-.42)],[(0,1,2,3)],[mat('ftip%d'%k,m_fireclip(k*23,3.0),False)],smooth=False); uv=o.data.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv',[.24,.03,.76,.03,.76,.82,.24,.82]); fls.append(o)
     vol=empty('volley'); rr=np.random.default_rng(8); n=64
     P=np.stack([rr.uniform(-34,26,n),rr.uniform(1.8,24,n),rr.uniform(-1.4,6.5,n)],1); R=np.stack([np.zeros(n),rr.normal(-.02,.04,n),rr.normal(0,.03,n)],1); scatter('volA',P,R,np.full(n,.55),[ar],vol); scatter('volF',P[::2]+np.array([0,0,0]),R[::2],np.full(len(P[::2]),.55),fls,vol)
     def rig(T): u=T-6.2; return (T*24.0,0,4.3+.5*math.sin(u*.9)),(0,-.03*math.cos(u*.9),0)

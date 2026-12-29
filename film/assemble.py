@@ -3,7 +3,7 @@ import sys, os, subprocess, numpy as np
 from PIL import Image
 FR, SND, OUT = sys.argv[1:4]; W = int(sys.argv[4]) if len(sys.argv) > 4 else 1920; H = int(round(W * 804 / 1920 / 2)) * 2; BH = int(round(W * 9 / 16 / 2)) * 2
 # (shot, first, last) in order; ('black', frames); ('mix', shot a, first a, shot b, first b, frames)
-EDIT = [('black', 9.6), ('shot02', 1, 108), ('shot03', 1, 67), ('black', 12), ('shot06', 1, 83), ('mix', 'shot06', 84, 'shot07', 1, 8), ('shot07', 9, 84), ('black', 12), ('shot16', 1, 106), ('black', 19)]
+EDIT = [('black', 9.6), ('shot02', 1, 108), ('shot03', 1, 67), ('black', 12), ('shot06', 1, 83), ('mix', 'shot06', 84, 'shot07', 1, 8), ('shot07', 9, 84), ('black', 12), ('shot16', 8, 95), ('black', 19)]
 rng = np.random.default_rng(1); grain = [rng.normal(0, 1, (H // 1, W // 1)).astype(np.float32) for _ in range(7)]; grain = [(g + np.roll(g, 1, 0) + np.roll(g, 1, 1) + np.roll(g, (1, 1), (0, 1))) / 2 for g in grain]
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); vig = 1 - .16 * np.clip(((xx / W - .5) ** 2 * 2.6 + (yy / H - .5) ** 2 * 1.2), 0, 1) ** 1.2 * 1.6
 

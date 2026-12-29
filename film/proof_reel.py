@@ -1,8 +1,8 @@
-"""Sound for the proof reel.   python3 proof_reel.py out.wav   (frames: shot02 108, shot03 67, shot06+07 175 with 8 shared, shot16 106)"""
+"""Sound for the proof reel.   python3 proof_reel.py out.wav   (frames: shot02 108, shot03 67, shot06+07 175 with 8 shared, shot16 frames 8-95)"""
 import sys, numpy as np
 from sound import *
 F = 1 / 24.; G = .5                                         # half a second of black between the parts
-a2 = .4; a3 = a2 + 108 * F; e3 = a3 + 67 * F; a6 = e3 + G; a7 = a6 + 83 * F; e7 = a7 + 84 * F; a16 = e7 + G; e16 = a16 + 106 * F; END = e16 + .8; T = Track(END)
+a2 = .4; a3 = a2 + 108 * F; e3 = a3 + 67 * F; a6 = e3 + G; a7 = a6 + 83 * F; e7 = a7 + 84 * F; a16 = e7 + G - 7 * F; e16 = a16 + 95 * F; END = e16 + .8; T = Track(END)
 f = lambda a, k: a + (k - 1) * F
 # ---- the hunter: dawn wind, his breath, the throw
 T.bus = 9
@@ -28,10 +28,10 @@ T.put(creak(1.1, 150, 13), f(a7, 40), -33, .2); T.put(creak(.9, 110, 23), f(a7, 
 T.put(noise(.10, 300, 9000, -3, 71) * env(.10, (0, 0), (.09, 1), (.1, 0)), e7 - .10, -14)
 # ---- the astronaut: no air, so only what he hears inside the helmet
 T.bus = 14
-L = END - a16; T.put(low(noise(L, 50, 400, -4, 80), 180) * env(L, (0, 0), (.3, 1), (L - .8, 1), (L, 0)), a16, -34); T.put(np.sin(2 * np.pi * 98 * t_(L)) * env(L, (0, 0), (.3, 1), (L - .8, 1), (L, 0)), a16, -45)
-for k, (b, inn, s, g) in enumerate(((2, True, 1.3, -25), (32, False, 1.0, -24), (50, True, .7, -23), (62, False, .8, -20), (82, True, 1.3, -26))): T.put(low(breath(s, inn, 90 + k), 3000), f(a16, b), g)
+s16 = a16 + 7 * F; L = END - s16; T.put(low(noise(L, 50, 400, -4, 80), 180) * env(L, (0, 0), (.3, 1), (L - .8, 1), (L, 0)), s16, -34); T.put(np.sin(2 * np.pi * 98 * t_(L)) * env(L, (0, 0), (.3, 1), (L - .8, 1), (L, 0)), s16, -45)
+for k, (b, inn, s, g) in enumerate(((9, True, 1.3, -25), (32, False, 1.0, -24), (50, True, .7, -23), (62, False, .8, -20), (82, True, 1.3, -26))): T.put(low(breath(s, inn, 90 + k), 3000), f(a16, b), g)
 for b in (46, 78): T.put(low(thud(44, .9, 95), 160), f(a16, b), -16)
 T.put(low(whoosh(1.2, .6, 100, 420, 96), 380), f(a16, 64) - .6, -19); T.put(tone(1320, .09), f(a16, 20), -40, .3); T.put(tone(1320, .09), f(a16, 23), -41, .3)
-T.put(pad(L, (D2, A2, D3, E3, A3, D4), 28, 1500, 2.2, 1.4) * env(L, (0, .5), (62 * F, .8), (78 * F, 1.5), (L, 1.2)), a16, -17)
+T.put(pad(L, (D2, A2, D3, E3, A3, D4), 28, 1500, 2.2, 1.4) * env(L, (0, .5), (62 * F, .8), (78 * F, 1.5), (L, 1.2)), s16, -17)
 x = T.save(sys.argv[1], -1.5, -20.); print('SOUND', round(END, 2), 's  peak', round(20 * np.log10(np.abs(x).max()), 1), 'dB')
 for n, a, b in (('hunter', a2, e3), ('arrow', a6, f(a6, 61)), ('gun', f(a6, 62), a7), ('sea', a7 + .4, e7), ('astronaut', a16, e16)): s = x[:, n_(a):n_(b)]; S_ = np.abs(np.fft.rfft(s.mean(0))) ** 2; q = np.fft.rfftfreq(s.shape[1], 1 / SR); tot = S_.sum(); print(f'{n:10s} level {10 * np.log10((s ** 2).mean()):6.1f} dB  peak {20 * np.log10(np.abs(s).max()):5.1f}  low<150 {S_[q < 150].sum() / tot:.2f} mid {S_[(q >= 150) & (q < 2000)].sum() / tot:.2f} high {S_[q >= 2000].sum() / tot:.3f}')

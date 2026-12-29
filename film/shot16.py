@@ -35,6 +35,6 @@ cam = look.camera(35, 5.6); P = []
 for t in range(1, LAST + 1): sc.frame_set(t); P.append(st.matrix_world.translation.copy())
 ca = math.radians(47)
 for t in range(1, LAST + 1):
-    u = (t - 1) / (LAST - 1); D = 5.75 - .25 * u; pos = Vector((.27 + math.sin(ca) * D, .20 - math.cos(ca) * D, .70 + .05 * u)) + look.hand_held(t, .006, 4); body = Vector((.10 - .02 * u, .02 - .14 * u, .93)); e = min(1, max(0, (t - tr) / 14)) * min(1, max(0, (tr + 40 - t) / 24)); e = e * e * (3 - 2 * e) * .20; d0 = (body - pos).normalized(); d1 = (P[t - 1] - pos).normalized(); look.aim(cam, pos, d0.slerp(d1, e) if e else d0, t, roll=.4 * math.sin(t * .04))
+    u = (t - 1) / (LAST - 1); D = 5.75 - .25 * u; pos = Vector((.27 + math.sin(ca) * D, .20 - math.cos(ca) * D, .70 + .05 * u)) + look.hand_held(t, .006, 4); body = Vector((.10 - .02 * u, .02 - .14 * u, .93)); e = min(1, max(0, (t - tr - 1) / 30)); e = e * e * (3 - 2 * e) * .09; d0 = (body - pos).normalized(); d1 = (P[t - 1] - pos).normalized(); look.aim(cam, pos, d0.slerp(d1, e) if e else d0, t, roll=.4 * math.sin(t * .04))
     cam.data.dof.focus_distance = (Vector((.2, .0, 1.3)) - pos).length * (1 - e) + (P[t - 1] - pos).length * e; cam.data.dof.keyframe_insert('focus_distance', frame=t)
 look.setup(exposure=.35); sc.cycles.max_bounces = 5; sc.cycles.sample_clamp_indirect = 8; sc.frame_start, sc.frame_end = 1, LAST; sc.frame_set(1); bpy.ops.wm.save_as_mainfile(filepath=out, compress=True); print('BUILT', LAST, 'frames', round(time.time() - t0, 1), 's', round(os.path.getsize(out) / 1e6), 'MB')

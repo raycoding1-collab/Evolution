@@ -12,6 +12,7 @@ for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 SMOKE = os.environ['SMOKE']; LAST = 84; FIRE = -13
 sea.sky(); sea.water(LAST); D = math.radians
 enemy = sea.afloat(sea.ship('Enemy', .50), (9, 128), D(224), LAST, 1.); s2 = sea.afloat(sea.ship('Second', .3, ('main',), (.42, .40, .36)), (-92, 205), D(-28), LAST, 2.6); s3 = sea.afloat(sea.ship('Third', -.2, ('fore', 'main'), (.05, .08, .22), False), (112, 255), D(198), LAST, 4.); s4 = sea.afloat(sea.ship('Fourth', .4, (), (.40, .04, .03), False), (-30, 390), D(165), LAST, 5.5); s5 = sea.afloat(sea.ship('Fifth', .4, ('main',), (.05, .08, .22), False), (-215, 420), D(10), LAST, .4)
+sea.crew([enemy, s2, s3], os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets', 'caveman_body.blend'))
 # the ball: leaves the muzzle rising, aimed at the fore topsail
 A0, T1 = Vector((0, .5, 9.)), 92.; sc.frame_set(80); bpy.context.view_layer.update(); A1 = enemy.matrix_world @ Vector((-26 + 52 * .80 + 2., 1.0, 31.5))
 def path(t): u = (t + 0.) / T1; p = A0.lerp(A1, u); p.z += 5.5 * u * (1 - u); return p

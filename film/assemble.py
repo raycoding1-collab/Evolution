@@ -1,44 +1,68 @@
-"""Puts rendered frames, dissolves, grain and sound together.   python3 assemble.py framesdir sound.wav out.mp4 [width]"""
-import sys, os, subprocess, numpy as np
-from PIL import Image
-FR, SND, OUT = sys.argv[1:4]; W = int(sys.argv[4]) if len(sys.argv) > 4 else 1920; H = int(round(W * 804 / 1920 / 2)) * 2; BH = int(round(W * 9 / 16 / 2)) * 2
-# shot06 after 87 leaves the smoke on the far side, so the change happens in 86-87, where nothing but smoke is in frame
-# (shot, first, last) in order; ('black', frames); ('mix', shot a, first a, shot b, first b, frames)
-EDIT = [('black', 9.6), ('shot02', 1, 108), ('shot03', 1, 67), ('black', 12), ('shot06', 1, 85), ('mix', 'shot06', 86, 'shot07', 1, 2), ('shot07', 3, 84), ('black', 12), ('shot16', 8, 95), ('black', 19)]
-rng = np.random.default_rng(1); grain = [rng.normal(0, 1, (H // 1, W // 1)).astype(np.float32) for _ in range(7)]; grain = [(g + np.roll(g, 1, 0) + np.roll(g, 1, 1) + np.roll(g, (1, 1), (0, 1))) / 2 for g in grain]
+"""Puts rendered frames, dissolves, title, grain and sound together, in the order given by edit.py.
+python3 assemble.py framesdir sound.wav out.mp4 [width] [first last]     (first/last: only that stretch of the film, without sound)
+env DRAFT=1: a shot or frame that is not there yet is replaced by the nearest one, or by grey"""
+import sys, os, subprocess, glob, numpy as np
+from PIL import Image, ImageFilter, ImageDraw, ImageFont
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from edit import SEG, LEAD, FADE_IN, FADE_OUT, END_PICTURE, TOTAL, TITLE, FPS
+FR, SND, OUT = sys.argv[1:4]; W = int(sys.argv[4]) if len(sys.argv) > 4 else 1920; H = int(round(W * 804 / 1920 / 2)) * 2; BH = int(round(W * 9 / 16 / 2)) * 2; A, B = (int(sys.argv[5]), int(sys.argv[6])) if len(sys.argv) > 6 else (0, TOTAL); DRAFT = os.environ.get('DRAFT') == '1'
+rng = np.random.default_rng(1); grain = [rng.normal(0, 1, (H, W)).astype(np.float32) for _ in range(7)]; grain = [(g + np.roll(g, 1, 0) + np.roll(g, 1, 1) + np.roll(g, (1, 1), (0, 1))) / 2 for g in grain]
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); vig = 1 - .16 * np.clip(((xx / W - .5) ** 2 * 2.6 + (yy / H - .5) ** 2 * 1.2), 0, 1) ** 1.2 * 1.6
+soft = lambda x: (lambda u: u * u * (3 - 2 * u))(min(1., max(0., x)))
+FONT = lambda name, px: ImageFont.truetype(f'/usr/share/fonts/opentype/inter/{name}.otf', max(6, int(round(px * W / 1920))))
 
 
 def load(s, k):
     p = f'{FR}/{s}/{k:04d}.jpg'
-    if not os.path.exists(p): raise SystemExit(f'missing {p}')
+    if not os.path.exists(p):
+        if not DRAFT: raise SystemExit(f'missing {p}')
+        have = sorted(glob.glob(f'{FR}/{s}/*.jpg'), key=lambda q: abs(int(os.path.basename(q)[:4]) - k))
+        if not have: return np.full((H, W, 3), .18, np.float32)
+        p = have[0]
     im = Image.open(p).convert('RGB'); return np.asarray(im if im.size == (W, H) else im.resize((W, H), Image.LANCZOS), np.float32) / 255
 
 
 def finish(x, n):
     """Light bloom round the brightest parts, soft vignette, fine film grain that fades in the highlights."""
-    s = Image.fromarray((np.clip(x, 0, 1) * 255).astype(np.uint8)).resize((W // 8, H // 8), Image.BOX); g = np.asarray(s, np.float32) / 255; g = np.clip(g - .72, 0, 1) * 1.6
-    from PIL import ImageFilter
+    s = Image.fromarray((np.clip(x, 0, 1) * 255).astype(np.uint8)).resize((W // 8, H // 8), Image.BOX); g = np.clip(np.asarray(s, np.float32) / 255 - .72, 0, 1) * 1.6
     b = np.asarray(Image.fromarray((np.clip(g, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(W / 8 * .018)).resize((W, H), Image.BICUBIC), np.float32) / 255
-    x = 1 - (1 - np.clip(x, 0, 1)) * (1 - .35 * b); l = x.mean(2, keepdims=True); x = x * vig[..., None] + grain[n % 7][..., None] * .0125 * (1 - l * .6); return x
+    x = 1 - (1 - np.clip(x, 0, 1)) * (1 - .35 * b); l = x.mean(2, keepdims=True); return x * vig[..., None] + grain[n % 7][..., None] * .0125 * (1 - l * .6)
 
 
-ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{BH}', '-r', '24', '-i', '-', '-i', SND, '-c:v', 'libx264', '-preset', 'slow', '-crf', '17' if W > 1300 else '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '256k', '-shortest', OUT], stdin=subprocess.PIPE)
-n = 0; pad = (BH - H) // 2
-def put(x):
-    global n
-    f = np.zeros((BH, W, 3), np.uint8)
-    if x is not None: f[pad:pad + H] = (np.clip(finish(x, n), 0, 1) * 255 + .5).astype(np.uint8)
-    ff.stdin.write(f.tobytes()); n += 1
-due = 0.
-for e in EDIT:
-    if e[0] == 'black':
-        due += e[1]
-        while n < round(due): put(None)
-        continue
-    if e[0] == 'mix':
-        for k in range(e[5]): a = (k + 1) / (e[5] + 1); a = a * a * (3 - 2 * a); put((load(e[1], e[2] + k) ** 2.2 * (1 - a) + load(e[3], e[4] + k) ** 2.2 * a) ** (1 / 2.2))
-        due = n; continue
-    for k in range(e[1], e[2] + 1): put(load(e[0], k))
-    due = n
-ff.stdin.close(); ff.wait(); print('MOVIE', n, 'frames', round(n / 24, 2), 's', round(os.path.getsize(OUT) / 1e6, 1), 'MB')
+def lettering(text, font, cx, y, gap, h=H):
+    """Text set letter by letter with wide, even gaps; returns a mask."""
+    im = Image.new('L', (W, h)); d = ImageDraw.Draw(im); w = [d.textlength(c, font=font) for c in text]; g = gap * W / 1920; x = cx * W - (sum(w) + g * (len(text) - 1)) / 2
+    for c, a in zip(text, w): d.text((x, y * h), c, font=font, fill=255, anchor='ls'); x += a + g
+    return np.asarray(im, np.float32)[..., None] / 255
+
+
+def title(x, n):
+    """The name of the film comes up letter by letter from the middle, as light."""
+    k = n - TITLE
+    if k < 0: return x
+    m = lettering('EVOLUTION', FONT('Inter-Light', 84), .5, .575, 46 + 9 * soft(k / 170)); u = np.abs(xx / W - .5)[..., None] * 2; a = np.clip((k / 24. - u * 1.1) / 1.0, 0, 1); a = a * a * (3 - 2 * a); g = np.asarray(Image.fromarray((m[..., 0] * a[..., 0] * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(W * .006)), np.float32)[..., None] / 255
+    return 1 - (1 - x) * (1 - m * a * .93) * (1 - g * .22)
+
+
+CREDITS = [(.44, 'Inter-Light', 25, 'Modelled, animated and rendered in Blender. Every sound made from scratch.'), (.535, 'Inter-Light', 20, 'The data used in this project was obtained from mocap.cs.cmu.edu.'), (.575, 'Inter-Light', 20, 'The database was created with funding from NSF EIA-0196217.')]
+def credits(k): m = sum(lettering(t, FONT(f, px), .5, y, .6, BH) for y, f, px, t in CREDITS); return m * .72 * soft(k / 16) * soft((TOTAL - END_PICTURE - k) / 18)
+
+
+def picture(n):
+    """The film's picture number n, before finishing: None is black."""
+    here = [(s, a + n - k, k, m) for s, a, b, k, m in SEG if k <= n < k + b - a + 1]
+    if not here: return None
+    if len(here) == 1: x = load(*here[0][:2])
+    else: (s, f, _, _), (s2, f2, k, m) = here; a = soft((n - k + 1) / (m + 1)); x = (load(s, f) ** 2.2 * (1 - a) + load(s2, f2) ** 2.2 * a) ** (1 / 2.2)
+    return title(x, n)
+
+
+if __name__ == '__main__':
+    snd = ['-i', SND, '-c:a', 'aac', '-b:a', '256k'] if (A, B) == (0, TOTAL) and SND != '-' else []
+    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{BH}', '-r', str(FPS), '-i', '-', *snd, '-c:v', 'libx264', '-preset', 'slow', '-crf', '17' if W > 1300 else '20', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE); pad = (BH - H) // 2
+    for n in range(A, B):
+        f = np.zeros((BH, W, 3), np.uint8); x = picture(n)
+        if x is not None: v = soft((n - LEAD + 1) / FADE_IN) * soft((END_PICTURE - n) / FADE_OUT); f[pad:pad + H] = (np.clip(finish(x, n) * v, 0, 1) * 255 + .5).astype(np.uint8)
+        elif n >= END_PICTURE: f[:] = (np.repeat(credits(n - END_PICTURE), 3, 2) * 255 + .5).astype(np.uint8)
+        ff.stdin.write(f.tobytes())
+    ff.stdin.close(); assert ff.wait() == 0; print('MOVIE', B - A, 'frames', round((B - A) / FPS, 2), 's', round(os.path.getsize(OUT) / 1e6, 1), 'MB')

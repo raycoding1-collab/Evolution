@@ -86,7 +86,7 @@ def pyramid(c=(-34., -700.), B=230., built=.60):
 
 
 # ---------------------------------------------------------------- people
-def people(body_file):
+def people(body_file, poses=None, skins=None, paint=None):
     """Bare backs and linen kilts; posed, then thinned to what this camera can see. Facing -Y."""
     with bpy.data.libraries.load(body_file) as (src, dst): dst.objects = [n for n in src.objects if n in ('Caveman', 'Caveman.rig')]
     sc = bpy.context.scene; h, rig = bpy.data.objects['Caveman'], bpy.data.objects['Caveman.rig']; sc.collection.objects.link(h); sc.collection.objects.link(rig); rig.animation_data_clear(); rig.data.pose_position = 'POSE'
@@ -95,13 +95,14 @@ def people(body_file):
     rest = np.zeros(len(h.data.vertices) * 3, np.float32); h.data.attributes['rest'].data.foreach_get('vector', rest); rest = rest.reshape(-1, 3); out = {}; d = lambda **k: k
     P = {'haul': d(spine_01=(30, 0, 0), spine_02=(10, 0, 0), neck_01=(-14, 0, 0), thigh_l=(-58, 0, 0), calf_l=(48, 0, 0), thigh_r=(20, 0, 0), calf_r=(22, 0, 0), upperarm_r=(-52, -46, 0), lowerarm_r=(-48, 0, 0), upperarm_l=(-52, 46, 0), lowerarm_l=(-48, 0, 0)), 'haul2': d(spine_01=(34, 0, 0), spine_02=(8, 0, 0), neck_01=(-10, 0, 0), thigh_r=(-56, 0, 0), calf_r=(46, 0, 0), thigh_l=(18, 0, 0), calf_l=(20, 0, 0), upperarm_r=(-40, -46, 0), lowerarm_r=(-62, 0, 0), upperarm_l=(-60, 46, 0), lowerarm_l=(-36, 0, 0)),
          'reap': d(spine_01=(48, 0, 0), spine_02=(18, 0, 0), thigh_l=(-40, 0, 0), calf_l=(44, 0, 0), thigh_r=(-14, 0, 0), calf_r=(24, 0, 0), upperarm_r=(-50, -36, 0), upperarm_l=(-60, 36, 0), lowerarm_l=(-24, 0, 0)), 'drive': d(spine_01=(12, 0, 0), thigh_l=(-24, 0, 0), calf_l=(30, 0, 0), thigh_r=(-10, 0, 0), calf_r=(20, 0, 0), upperarm_r=(-58, -44, 0), lowerarm_r=(-34, 0, 0), upperarm_l=(-58, 44, 0), lowerarm_l=(-34, 0, 0)), 'point': d(upperarm_r=(-96, -46, 0), upperarm_l=(-8, 44, 0), lowerarm_l=(-60, 0, 30), thigh_l=(-8, 0, 0))}
+    P, mats = poses or P, skins or mats
     for nm, pose in P.items():
         for b in rig.pose.bones: b.matrix_basis.identity(); b.rotation_mode = 'QUATERNION'
         for bn, e in pose.items(): m = rig.data.bones[bn].matrix_local.to_quaternion(); rig.pose.bones[bn].rotation_quaternion = m.inverted() @ Euler([math.radians(v) for v in e], 'XYZ').to_quaternion() @ m
         bpy.context.view_layer.update(); e = h.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = bpy.data.meshes.new_from_object(e); me.materials.clear(); [me.materials.append(x) for x in mats]; feet = min(v.co.z for v in me.vertices)
-        for f in me.polygons: p = rest[list(f.vertices)].mean(0); f.material_index = 2 if (p[2] > 1.70 or (p[2] > 1.52 and p[1] > -.02)) else 0
+        for f in me.polygons: p = rest[list(f.vertices)].mean(0); f.material_index = paint(nm, p) if paint else 2 if (p[2] > 1.70 or (p[2] > 1.52 and p[1] > -.02)) else 0
         o = link('tmp', me); dc = o.modifiers.new('d', 'DECIMATE'); dc.ratio = .30; bpy.context.view_layer.update(); lo = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); W = lambda b: np.array(rig.matrix_world @ rig.pose.bones[b].head); pl = W('pelvis'); kn = (W('calf_l') + W('calf_r')) / 2; dn = (kn - pl) / np.linalg.norm(kn - pl); wide = abs(W('calf_l')[1] - W('calf_r')[1]); k = 24; q = np.arange(k) / k * 6.283
-        rows = [np.c_[pl[0] + np.cos(q) * r_, pl[1] + np.sin(q) * (r_ * .85 + wide * .42 * t) + dn[1] * .55 * t, np.full(k, pl[2] + .13) + dn[2] * .60 * t + .012 * np.sin(q * 7)] for t, r_ in ((0, .175), (.12, .19), (.5, .225), (1., .25))]; ex = merge('x', [(np.concatenate(rows), [(i * k + j, (i + 1) * k + j, (i + 1) * k + (j + 1) % k, i * k + (j + 1) % k) for i in range(3) for j in range(k)], 3 if nm == 'drive' else 1)], mats); b = bmesh.new(); b.from_mesh(lo); b.from_mesh(ex); bmesh.ops.translate(b, verts=b.verts, vec=(0, 0, -feet)); fin = bpy.data.meshes.new('P_' + nm); b.to_mesh(fin); b.free(); [fin.materials.append(x) for x in mats]; fin.polygons.foreach_set('use_smooth', [True] * len(fin.polygons)); out[nm] = fin
+        rows = [np.c_[pl[0] + np.cos(q) * r_, pl[1] + np.sin(q) * (r_ * .85 + wide * .42 * t) + dn[1] * .55 * t, np.full(k, pl[2] + .13) + dn[2] * .60 * t + .012 * np.sin(q * 7)] for t, r_ in ((0, .175), (.12, .19), (.5, .225), (1., .25))]; ex = bpy.data.meshes.new('x') if paint else merge('x', [(np.concatenate(rows), [(i * k + j, (i + 1) * k + j, (i + 1) * k + (j + 1) % k, i * k + (j + 1) % k) for i in range(3) for j in range(k)], 3 if nm == 'drive' else 1)], mats); b = bmesh.new(); b.from_mesh(lo); b.from_mesh(ex); bmesh.ops.translate(b, verts=b.verts, vec=(0, 0, -feet)); fin = bpy.data.meshes.new('P_' + nm); b.to_mesh(fin); b.free(); [fin.materials.append(x) for x in mats]; fin.polygons.foreach_set('use_smooth', [True] * len(fin.polygons)); out[nm] = fin
     bpy.data.objects.remove(h); bpy.data.objects.remove(rig); print('PEOPLE', [len(m.polygons) for m in out.values()]); return out
 
 

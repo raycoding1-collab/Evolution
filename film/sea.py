@@ -125,10 +125,33 @@ def ship(name, brace=.45, courses=(), flag=(.40, .04, .03), detail=True):
                 i = np.arange(n * n).reshape(n, n); SV.append(np.array(V)); SF.append(np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4) + so); SA.append(np.array([[q * 7, w, 0] for w in np.linspace(0, 1, n) for q in np.linspace(0, 1, n)])); so += n * n
     gaff = [(-26 + 52 * .18 - .4, 0, 24.), (-26 + 52 * .18 - 9.5, 0, 29.)]; add(A.tube(gaff, [.2, .11], 8), 'spar'); add(A.tube([(-26 + 52 * .18 - .4, 0, 15.5), (-26 + 52 * .18 - 14, 0, 16.6)], [.24, .14], 8), 'spar')
     for a, b, r_ in lines: add(A.tube([a, b], [r_, r_], 4 if r_ > .02 else 3), 'rope')
-    e = bpy.data.objects.new(name, None); e.rotation_mode = 'QUATERNION'; bpy.context.scene.collection.objects.link(e); me = merge(name + '.hull', parts, [M[k] for k in keys], True); me.attributes.new('h', 'FLOAT', 'POINT').data.foreach_set('value', np.concatenate(H).astype(np.float32)); o = link(name + '.hull', me); me.set_sharp_from_angle(angle=math.radians(38)); o.parent = e
+    e = bpy.data.objects.new(name, None); e['brace'] = brace; e.rotation_mode = 'QUATERNION'; bpy.context.scene.collection.objects.link(e); me = merge(name + '.hull', parts, [M[k] for k in keys], True); me.attributes.new('h', 'FLOAT', 'POINT').data.foreach_set('value', np.concatenate(H).astype(np.float32)); o = link(name + '.hull', me); me.set_sharp_from_angle(angle=math.radians(38)); o.parent = e
     ms = mesh(name + '.sails', np.concatenate(SV), np.concatenate(SF), M['sail']); ms.attributes.new('sail', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.concatenate(SA).astype(np.float32).ravel()); w = link(name + '.sails', ms); w.parent = e; g = link(name + '.panes', merge(name + '.panes', panes, [bpy.data.materials.get('PaneGlow') or A.m_glow('PaneGlow', (1., .52, .20), 3.)], False)); g.parent = e
     for at_, L, Hh in ((np.array(gaff[1]), 8.5, 4.6), (np.array([-26 + 52 * .475 + .3, 0, 60.]), 9., 1.1)): fl = cloth_flag(tuple(at_), L, Hh, flag, (.8, .5), 8.); fl.parent = e
     return e
+
+
+def crew(ships, body_file):
+    """Sailors in the rigging, on the yards, in the fighting tops and along the rails."""
+    import ancient; d = lambda **k: k; r = np.random.default_rng(17); skin = m_plain('SailorSkin', (.34, .185, .115), .55, 0., .25, REACH, .2, 3.); hair = m_plain('SailorHair', (.045, .028, .018), .8, 0., .3, REACH); duck = m_plain('Duck', (.46, .43, .36), .9, 0., .2, REACH, .5, 9.); blue = m_plain('NavyCloth', (.022, .032, .075), .85, 0., .2, REACH, .5, 9.); red = m_plain('RedCoat', (.34, .035, .025), .85, 0., .2, REACH, .5, 9.); lin = m_plain('Shirt', (.58, .56, .51), .9, 0., .2, REACH, .5, 9.); mats = [skin, hair, duck, blue, red, lin]
+    P = {'climb': d(spine_01=(8, 0, 0), neck_01=(-16, 0, 0), thigh_l=(-78, 10, 0), calf_l=(84, 0, 0), thigh_r=(-14, -8, 0), calf_r=(18, 0, 0), upperarm_r=(-158, -12, 0), lowerarm_r=(-24, 0, 0), upperarm_l=(-112, 22, 0), lowerarm_l=(-46, 0, 0)), 'climb2': d(spine_01=(10, 0, 0), neck_01=(8, 0, 0), thigh_r=(-70, -10, 0), calf_r=(76, 0, 0), thigh_l=(-10, 8, 0), calf_l=(14, 0, 0), upperarm_l=(-150, 14, 0), lowerarm_l=(-30, 0, 0), upperarm_r=(-104, -24, 0), lowerarm_r=(-52, 0, 0)),
+         'yard': d(spine_01=(52, 0, 0), spine_02=(20, 0, 0), neck_01=(-26, 0, 0), thigh_l=(-6, 8, 0), calf_l=(8, 0, 0), thigh_r=(-6, -8, 0), calf_r=(8, 0, 0), upperarm_r=(-60, -30, 0), lowerarm_r=(-20, 0, 0), upperarm_l=(-60, 30, 0), lowerarm_l=(-20, 0, 0)), 'shoot': d(spine_01=(8, 0, 0), upperarm_r=(-72, -40, 0), lowerarm_r=(-80, 0, 0), upperarm_l=(-84, 30, 0), lowerarm_l=(-20, 0, 0), thigh_l=(-20, 0, 0), calf_l=(16, 0, 0)), 'hail': d(upperarm_r=(-162, -16, 0), upperarm_l=(-8, 46, 0), lowerarm_l=(-50, 0, 30), thigh_l=(-8, 0, 0)), 'haul': d(spine_01=(30, 0, 0), thigh_l=(-50, 0, 0), calf_l=(48, 0, 0), thigh_r=(20, 0, 0), calf_r=(22, 0, 0), upperarm_r=(-62, -44, 0), lowerarm_r=(-40, 0, 0), upperarm_l=(-62, 44, 0), lowerarm_l=(-40, 0, 0))}
+    top = dict(climb=5, climb2=3, yard=5, shoot=4, hail=3, haul=0)
+    def paint(nm, p): return 1 if p[2] > 1.70 or (p[2] > 1.52 and p[1] > -.02) else top[nm] if .95 < p[2] < 1.47 and abs(p[0]) < .42 else 2 if .10 < p[2] <= .95 and abs(p[0]) < .30 else 0
+    K = ancient.people(body_file, P, mats, paint); n = 0
+    def man(e, nm, at, face, lean=0.):
+        nonlocal n; o = link('Sailor', K[nm]); o.parent = e; o.location = at; o.rotation_euler = (math.radians(lean), 0, math.atan2(face[0], -face[1]) + r.normal(0, .15)); s = r.uniform(.94, 1.05); o.scale = (s, s, s); n += 1                                  # the figures face -Y
+    for e in ships:
+        for nm, (u, z0, k) in dict(fore=(.80, 11.6, 1.), main=(.475, 11., 1.10), mizen=(.18, 12.5, .76)).items():
+            X = -26 + 52 * u; h1, h2 = z0 + 15.5 * k, z0 + 29.5 * k
+            for sd in (-1, 1):
+                for _ in range(5 if k > .9 else 3): j = r.uniform(1, 6); w = r.uniform(.10, .86); a = hull_at(u - .062 * j / 8 * 2 + .012, 7.6, sd) + [0, sd * .55, 0]; b = np.array([X - .1 * j, sd * k, h1 - .3]); p = a + (b - a) * w; man(e, ('climb', 'climb2')[int(r.integers(2))], p + [0, sd * .30, -1.0], (0, -sd), 0.)
+            for _ in range(4): a = r.random() * 6.283; man(e, 'shoot', (X + .2 + 1.2 * math.cos(a), 1.7 * k * math.sin(a), h1 + .12), (math.cos(a) * .4, math.sin(a)))
+            for z, L in ((h1 - 1.6 * k, 27.5 * k), (h2 - 1.7 * k, 20.5 * k)):
+                for _ in range(4): q = r.uniform(-.42, .42) * L; man(e, 'yard', (X + .45 - math.sin(e['brace']) * q, math.cos(e['brace']) * q, z - 1.02), (1., 0.))
+        for _ in range(46):
+            u = r.uniform(.03, .93); sd = 1 if r.random() < .5 else -1; q = hull_at(u, float(rail(u)) - 1.15, sd); up = r.random() < .22; f = 1.0 if up else r.uniform(.45, .88); man(e, ('hail', 'shoot', 'haul')[int(r.integers(3))] if not up else 'hail', (q[0], q[1] * f, q[2] + (1.62 if up else 0.)), (r.normal(0, .5), sd))
+    print('NOTE sailors', n)
 
 
 SHIP = {}

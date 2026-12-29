@@ -45,12 +45,12 @@ def m_dust():
     p = N.n('ShaderNodeBsdfPrincipled', Base_Color=col, Roughness=1., Diffuse_Roughness=1.); N.set(p, 'Specular IOR Level', .08); N.n('ShaderNodeOutputMaterial', Surface=p, Displacement=N.n('ShaderNodeDisplacement', Height=h, Midlevel=.0135, Scale=1.)); return m
 
 
-def sky():
+def sky(stars=1., milky=1.):
     sc = bpy.context.scene; w = bpy.data.worlds.new('Space'); sc.world = w; w.use_nodes = True; N = Nodes(w.node_tree); V = N.n('ShaderNodeTexCoord').outputs['Generated']; tot = None
     for s, lo, e in ((60, .040, 26.), (150, .060, 9.), (330, .10, 3.2)):
-        v = N.n('ShaderNodeTexVoronoi', dict(feature='F1'), Vector=V, Scale=s); r = N.n('ShaderNodeSeparateColor', Color=v.outputs['Color']); st = N.math('MULTIPLY', N.ramp(v.outputs['Distance'], lo * .3, lo, 1, 0), N.math('MULTIPLY', N.math('POWER', r.outputs[0], 7.), e)); c = N.n('ShaderNodeVectorMath', dict(operation='SCALE'), i0=N.mix(r.outputs[1], (1, .80, .62), (.70, .83, 1)), Scale=st).outputs[0]
+        v = N.n('ShaderNodeTexVoronoi', dict(feature='F1'), Vector=V, Scale=s); r = N.n('ShaderNodeSeparateColor', Color=v.outputs['Color']); st = N.math('MULTIPLY', N.ramp(v.outputs['Distance'], lo * .3, lo, 1, 0), N.math('MULTIPLY', N.math('POWER', r.outputs[0], 7. / stars ** .5), e * stars)); c = N.n('ShaderNodeVectorMath', dict(operation='SCALE'), i0=N.mix(r.outputs[1], (1, .80, .62), (.70, .83, 1)), Scale=st).outputs[0]
         tot = c if tot is None else N.n('ShaderNodeVectorMath', dict(operation='ADD'), i0=tot, i1=c).outputs[0]
-    mw = N.n('ShaderNodeVectorMath', dict(operation='DOT_PRODUCT'), i0=V, i1=(.35, .55, .76)).outputs['Value']; dust = N.n('ShaderNodeTexNoise', Vector=V, Scale=5, Detail=9, Roughness=.65).outputs[0]; band = N.math('MULTIPLY', N.math('EXPONENT', N.math('MULTIPLY', N.math('MULTIPLY', mw, mw), -14.)), N.ramp(dust, .38, .75)); mk = N.n('ShaderNodeVectorMath', dict(operation='SCALE'), i0=(.0065, .0060, .0072), Scale=band).outputs[0]
+    mw = N.n('ShaderNodeVectorMath', dict(operation='DOT_PRODUCT'), i0=V, i1=(.35, .55, .76)).outputs['Value']; dust = N.n('ShaderNodeTexNoise', Vector=V, Scale=5, Detail=9, Roughness=.65).outputs[0]; band = N.math('MULTIPLY', N.math('EXPONENT', N.math('MULTIPLY', N.math('MULTIPLY', mw, mw), -14.)), N.ramp(dust, .38, .75)); mk = N.n('ShaderNodeVectorMath', dict(operation='SCALE'), i0=(.0065 * milky, .0060 * milky, .0072 * milky), Scale=band).outputs[0]
     cam = N.n('ShaderNodeLightPath').outputs['Is Camera Ray']; tot = N.n('ShaderNodeVectorMath', dict(operation='ADD'), i0=tot, i1=mk).outputs[0]; N.n('ShaderNodeOutputWorld', Surface=N.n('ShaderNodeBackground', Color=N.mix(cam, (.0035, .0038, .0045), tot), Strength=1.))
     l = bpy.data.lights.new('Sun', 'SUN'); l.energy = 9.5; l.color = (1, .965, .92); l.angle = math.radians(.35); o = link('Sun', l); o.rotation_euler = direction(*SUN).to_track_quat('Z', 'Y').to_euler()
     l = bpy.data.lights.new('PlanetShine', 'SUN'); l.energy = .55; l.color = (1, .82, .62); l.angle = math.radians(24); o = link('PlanetShine', l); o.rotation_euler = direction(GIANT[0], 25).to_track_quat('Z', 'Y').to_euler()
@@ -84,17 +84,34 @@ def ship(at, land):
     e.location = (x, y, z0 + 2.7); e.rotation_euler = (.012, .008, math.atan2(x, -y) + 3.1416 + .5); return e
 
 
+def fly(m, mat, clock):
+    """Every vertex of the mesh is a grain with its own birth (t0), throw (v0) and size (rad)."""
+    o = link(m.name, m)
+    g = bpy.data.node_groups.new(m.name, 'GeometryNodeTree'); g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry'); n = g.nodes.new; L = g.links.new
+    def at(nm, t): x = n('GeometryNodeInputNamedAttribute'); x.data_type = t; x.inputs[0].default_value = nm; return x.outputs[0]
+    def mt(op, a, b): x = n('ShaderNodeMath'); x.operation = op; [L(v, x.inputs[i]) if isinstance(v, bpy.types.NodeSocket) else setattr(x.inputs[i], 'default_value', v) for i, v in enumerate((a, b))]; return x.outputs[0]
+    fr = n('GeometryNodeInputSceneTime').outputs['Frame']; vz = n('ShaderNodeSeparateXYZ'); L(at('v0', 'FLOAT_VECTOR'), vz.inputs[0]); dt = mt('MAXIMUM', mt('DIVIDE', mt('SUBTRACT', fr, at('t0', 'FLOAT')), 24. * clock), 0.); land_t = mt('DIVIDE', mt('MULTIPLY', vz.outputs[2], 2.), G); q = mt('MINIMUM', dt, land_t); c = n('ShaderNodeCombineXYZ'); L(mt('MULTIPLY', vz.outputs[0], q), c.inputs[0]); L(mt('MULTIPLY', vz.outputs[1], q), c.inputs[1]); L(mt('SUBTRACT', mt('MULTIPLY', vz.outputs[2], q), mt('MULTIPLY', mt('MULTIPLY', q, q), G / 2)), c.inputs[2])
+    i, u = n('NodeGroupInput'), n('NodeGroupOutput'); sp = n('GeometryNodeSetPosition'); L(i.outputs[0], sp.inputs[0]); L(c.outputs[0], sp.inputs['Offset']); mp = n('GeometryNodeMeshToPoints'); L(sp.outputs[0], mp.inputs[0]); L(mt('MULTIPLY', at('rad', 'FLOAT'), mt('GREATER_THAN', dt, .0001)), mp.inputs['Radius']); sm = n('GeometryNodeSetMaterial'); sm.inputs['Material'].default_value = mat; L(mp.outputs[0], sm.inputs[0]); L(sm.outputs[0], u.inputs[0]); o.modifiers.new('fly', 'NODES').node_group = g; return o
+
+
 def spray(name, bursts, mat, land, clock, r=(.0008, .0035)):
     """Kicked dust: every grain flies its own arc in low gravity and drops, with no air to hold it up.  bursts: (film frame, place, heading, count, speed, spread)"""
     rg = np.random.default_rng(3); P, V, T, S = [], [], [], []
     for t, p, d, n, sp, wide in bursts:
         a = rg.normal(0, wide, n) + math.atan2(d[0], -d[1]); e = np.radians(rg.uniform(12, 58, n)); s = sp * rg.random(n) ** 1.4 * 1.25 + .05; o = rg.normal(0, .055, (n, 2)); P.append(np.c_[p[0] + o[:, 0], p[1] + o[:, 1], land.z(p[0] + o[:, 0], p[1] + o[:, 1], False) + .004]); V.append(np.c_[np.sin(a) * np.cos(e) * s, -np.cos(a) * np.cos(e) * s, np.sin(e) * s]); T.append(t + rg.exponential(1.8, n)); S.append(rg.uniform(*r, n) * (1 + 2.5 * (rg.random(n) < .03)))
     P, V, T, S = map(np.concatenate, (P, V, T, S)); m = bpy.data.meshes.new(name); m.from_pydata([tuple(map(float, p)) for p in P], [], []); m.attributes.new('v0', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', V.astype(np.float32).ravel()); m.attributes.new('t0', 'FLOAT', 'POINT').data.foreach_set('value', T.astype(np.float32)); m.attributes.new('rad', 'FLOAT', 'POINT').data.foreach_set('value', S.astype(np.float32)); m.materials.append(mat); o = link(name, m)
-    g = bpy.data.node_groups.new(name, 'GeometryNodeTree'); g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry'); n = g.nodes.new; L = g.links.new
-    def at(nm, t): x = n('GeometryNodeInputNamedAttribute'); x.data_type = t; x.inputs[0].default_value = nm; return x.outputs[0]
-    def mt(op, a, b): x = n('ShaderNodeMath'); x.operation = op; [L(v, x.inputs[i]) if isinstance(v, bpy.types.NodeSocket) else setattr(x.inputs[i], 'default_value', v) for i, v in enumerate((a, b))]; return x.outputs[0]
-    fr = n('GeometryNodeInputSceneTime').outputs['Frame']; vz = n('ShaderNodeSeparateXYZ'); L(at('v0', 'FLOAT_VECTOR'), vz.inputs[0]); dt = mt('MAXIMUM', mt('DIVIDE', mt('SUBTRACT', fr, at('t0', 'FLOAT')), 24. * clock), 0.); land_t = mt('DIVIDE', mt('MULTIPLY', vz.outputs[2], 2.), G); q = mt('MINIMUM', dt, land_t); c = n('ShaderNodeCombineXYZ'); L(mt('MULTIPLY', vz.outputs[0], q), c.inputs[0]); L(mt('MULTIPLY', vz.outputs[1], q), c.inputs[1]); L(mt('SUBTRACT', mt('MULTIPLY', vz.outputs[2], q), mt('MULTIPLY', mt('MULTIPLY', q, q), G / 2)), c.inputs[2])
-    i, u = n('NodeGroupInput'), n('NodeGroupOutput'); sp = n('GeometryNodeSetPosition'); L(i.outputs[0], sp.inputs[0]); L(c.outputs[0], sp.inputs['Offset']); mp = n('GeometryNodeMeshToPoints'); L(sp.outputs[0], mp.inputs[0]); L(mt('MULTIPLY', at('rad', 'FLOAT'), mt('GREATER_THAN', dt, .0001)), mp.inputs['Radius']); sm = n('GeometryNodeSetMaterial'); sm.inputs['Material'].default_value = mat; L(mp.outputs[0], sm.inputs[0]); L(sm.outputs[0], u.inputs[0]); o.modifiers.new('fly', 'NODES').node_group = g; print('DUST grains', len(P)); return o
+    o = fly(m, mat, clock); print('DUST grains', len(P)); return o
+
+
+def veil(last, amount, at, size, turn, fine, dens, live, flow=3.2):
+    """Fine dust between us and everything: a sheet of it streaming past. amount(t) 0..1; fine: 1 for a landscape, more for a close-up; live: the frames in which it is there at all."""
+    m, N = material('DustVeil'); P = N.n('ShaderNodeNewGeometry').outputs['Position']; T = N.n('ShaderNodeValue').outputs[0]; A_ = N.n('ShaderNodeValue').outputs[0]
+    for t in range(0, last + 2): T.default_value = t / 24; T.keyframe_insert('default_value', frame=t); A_.default_value = amount(t); A_.keyframe_insert('default_value', frame=t)
+    f = N.n('ShaderNodeVectorRotate', dict(rotation_type='Z_AXIS'), Vector=N.n('ShaderNodeVectorMath', dict(operation='SCALE'), i0=P, Scale=fine).outputs[0], Angle=turn).outputs[0]; x = N.n('ShaderNodeSeparateXYZ', Vector=f).outputs; q = N.n('ShaderNodeCombineXYZ', X=N.math('MULTIPLY', x[0], .9), Y=N.math('ADD', N.math('MULTIPLY', x[1], .16), N.math('MULTIPLY', T, flow)), Z=N.math('SUBTRACT', N.math('MULTIPLY', x[2], 1.1), N.math('MULTIPLY', T, .9))).outputs[0]; n1 = N.n('ShaderNodeTexNoise', Vector=q, Scale=.55, Detail=6, Roughness=.62).outputs[0]
+    d = N.math('MULTIPLY', N.math('MULTIPLY', A_, N.math('ADD', N.math('MULTIPLY', N.ramp(n1, .36, .66), 1.6), N.math('MULTIPLY', A_, 1.4))), dens); N.n('ShaderNodeOutputMaterial', Volume=N.n('ShaderNodeVolumePrincipled', Color=(.50, .45, .40, 1), Density=d, Anisotropy=.25, Emission_Color=(.30, .262, .228, 1), Emission_Strength=N.math('MULTIPLY', d, .24)))
+    sc = bpy.context.scene; bpy.ops.mesh.primitive_cube_add(size=1, location=at); b = bpy.context.object; b.name = 'DustVeil'; b.scale = size; b.data.materials.append(m); b.visible_shadow = False
+    for t in range(0, last + 2): b.hide_render = not live[0] <= t <= live[1]; b.keyframe_insert('hide_render', frame=t)
+    sc.cycles.volume_step_rate = 3.; sc.cycles.volume_max_steps = 64; sc.cycles.volume_bounces = 0; return b
 
 
 def build(prints, ship_at=(-158., 66.)):

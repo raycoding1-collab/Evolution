@@ -3,7 +3,7 @@ import sys, numpy as np
 from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 pos_file, skins, out = sys.argv[1:4]
-step = int(sys.argv[4]) if len(sys.argv) > 4 else 1               # 2 = half-size maps for quick looks
+CLEAN = 'clean' in sys.argv; step = int(sys.argv[4]) if len(sys.argv) > 4 and not CLEAN else 1               # 2 = half-size maps for quick looks
 rng = np.random.default_rng(7)
 d = np.load(pos_file)
 P0 = d['pos'][::step, ::step]; lip0 = d['lip'][::step, ::step]; off = d['off']; s = float(d['s']); R = P0.shape[0]
@@ -117,7 +117,7 @@ A, K = lin(sample(skins + '/old_lightskinned_male_diffuse2.png')), lin(sample(sk
 col = np.exp(np.log(A + 1e-4) * .52 + np.log(K + 1e-4) * .48)
 nose = np.exp(-(np.hypot(x, z - 1.588) / .016) ** 2) * front; cheek = np.exp(-(np.hypot(np.abs(a) - .043, z - 1.598) / .017) ** 2)
 fore = np.exp(-((z - 1.678) / .016) ** 2) * front
-burn = np.clip(.75 * nose + .55 * cheek + .30 * fore, 0, 1) * (.7 + .5 * fbm(90, 3, 80))
+burn = np.clip(.75 * nose + .55 * cheek + .30 * fore, 0, 1) * (.7 + .5 * fbm(90, 3, 80)) * (.35 if CLEAN else 1.)
 col = col * np.array([1.02, 1.42, 1.80])                          # the photos lean red; pull them towards sun-browned
 col *= 1 + burn[:, None] * np.array([.24, .00, -.06])
 eye = np.exp(-(np.hypot((np.abs(a) - .031) / 1.35, z - 1.622) / .0125) ** 2)
@@ -130,8 +130,9 @@ col = col * (1 - .35 * scar[:, None]) + .35 * scar[:, None] * np.array([.42, .24
 col *= 1 - .20 * C[:, None] * np.array([.9, 1, 1])
 dirt = np.clip(.26 * C + np.clip(fbm(26, 4, 110) - .05, 0, 1) * .9 + np.clip(fbm(210, 3, 115) - .45, 0, 1) * 1.1, 0, 1)
 dirt *= np.clip(1 - .7 * nose, .2, 1) * (1 - .5 * lipz)
+if CLEAN: dirt *= .10; H *= .80                                   # the same man, washed and rested
 col = col * (1 - .62 * dirt[:, None]) + .62 * dirt[:, None] * np.array([.060, .040, .026])
-dry = lipz * np.clip(fbm(420, 2, 120) + .1, 0, 1)
+dry = lipz * np.clip(fbm(420, 2, 120) + .1, 0, 1) * (.35 if CLEAN else 1.)
 col = col * (1 - .4 * dry[:, None]) + .4 * dry[:, None] * np.array([.36, .23, .18])
 col = np.clip(col, .004, .8)
 oil = np.clip(.55 * nose + .45 * fore + .30 * cheek + .15 + .25 * fbm(60, 3, 130), 0, 1) * (1 - .8 * dirt)

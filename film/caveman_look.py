@@ -415,7 +415,7 @@ def build(maps, skins, scale=1.):
                 _, _, t, _ = H.bvh.find_nearest(Vector(q)); b = H.v[H.tri[t]]
                 w = np.linalg.lstsq(np.c_[b, np.ones(3)].T, np.r_[q, 1], rcond=None)[0]; w = np.clip(w, 0, 1); w /= w.sum()
                 lashes.append((path, (H.uv[H.lt[t]] * w[:, None]).sum(0)))
-    dark = hair_material('HairDark', .93, .35, .30, .05); beard = hair_material('HairBeard', .92, .42, .34, .10); down = hair_material('HairDown', .30, .4, .45, 0)
+    dark = hair_material('HairDark', .93, .35, .30, .05); beard = hair_material('HairBeard', .92, .42, .34, .025); down = hair_material('HairDown', .30, .4, .45, 0)
     make_curves('Lashes', np.array([l[0] for l in lashes]), np.array([l[1] for l in lashes]), np.full(len(lashes), .000040), h, dark)
     cnt = lambda n: int(n * scale)
     # head hair: long, unwashed, pushed back from the face, a few locks falling forward
@@ -433,8 +433,9 @@ def build(maps, skins, scale=1.):
     make_curves('BabyHair', grow_free(r, st, rng.uniform(.008, .035, len(r)), 9, .5, .16), u, rng.uniform(.000016, .000026, len(r)), h, dark)
     # beard and moustache
     gr, gn, _ = H.scatter(d_beard, 900); ax = np.abs(gr[:, 0]); mous = (gr[:, 2] > 1.5665) & (ax < .034)
-    start = gn * .62 + np.c_[np.sign(gr[:, 0]) * np.where(mous, 1.15, .22), np.full(len(gr), -.10), np.where(mous, -.42, -.75)] + rng.normal(0, .20, gr.shape)
-    side = smooth(.045, .070, ax); ln = np.where(mous, rng.uniform(.013, .023, len(gr)), rng.uniform(.036, .078, len(gr)) * (1 - .45 * side))
+    start = gn * np.where(mous, .34, .62)[:, None] + np.c_[np.sign(gr[:, 0]) * np.where(mous, .80, .22), np.where(mous, 0., -.10), np.where(mous, -.70, -.75)] + rng.normal(0, .20, gr.shape) * np.where(mous, .6, 1.)[:, None]
+    front = smooth(.062, .036, ax) * ~mous; start[:, 0] *= 1 - .55 * front; start[:, 2] -= front * (.45 + .9 * np.abs(start[:, 0]))                  # on the chin it falls; nothing sticks out sideways
+    side = smooth(.045, .070, ax); ln = np.where(mous, rng.uniform(.011, .018, len(gr)) * (1 - .35 * smooth(.020, .034, ax)), rng.uniform(.036, .078, len(gr)) * (1 - .45 * side))
     G = grow(H, gr, gn, start, ln, 14, np.array([0, .02, -.34]), .85, .16, np.where(mous, .0024, .004))
     r, n, u = H.scatter(d_beard, cnt(30000)); K, own = children(G, gr, r, 12, .62, .82, .0013, (.0017, 11.), .5, 1.0, .10)
     make_curves('Beard', K, u, rng.uniform(.000036, .000062, len(r)), h, beard)

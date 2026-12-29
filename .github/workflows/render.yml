@@ -47,6 +47,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: shots, path: work }
       - name: Render this part
+        timeout-minutes: 335
+        continue-on-error: true                                    # out of time: what is finished is still handed over
         run: |
           set -o pipefail
           W=$(jq .width film/farm.json); S=$(jq .samples film/farm.json); export FMT=$(jq -r .format film/farm.json)

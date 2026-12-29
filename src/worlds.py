@@ -317,7 +317,7 @@ def industry():
     def fwin(n):
         p=n.obj(); s_=n.sep(p); a=n.math('ADD',s_[0],s_[1]); bx=n.math('FLOORED_MODULO',n.math('MULTIPLY',a,2.4),1.0); bz=n.math('FLOORED_MODULO',n.math('MULTIPLY',s_[2],2.1),1.0); m=n.math('MULTIPLY',n.math('GREATER_THAN',bx,.13),n.math('GREATER_THAN',bz,.13))
         lit=n.rng(n('ShaderNodeTexWhiteNoise',Vector=n.vmath('FLOOR',n.scale(p,(.45,.45,.32)))).outputs[0],.40,.55,.05,1.0); dirt=n.rng(n.noise(p,1.7,5,.7),.25,.7,.35,1.25); g_=n.emit(n.mix(n.noise(p,.6,2),(1,.36,.09),(1,.60,.24)),n.math('MULTIPLY',n.math('MULTIPLY',lit,dirt),3.4)); gl_=n.adds(n.bsdf((.02,.02,.02),.12),g_); return n.mixs(m,n.bsdf((.02,.018,.016),.6),gl_)
-    win=mat('fw',fwin); iron=mat('irn',SC.m_scan('rusty_metal_02',1.5,(.34,.33,.35),.55,bump=.012,obj=True,metal=.7,rough=(.12,.75))); brass=mat('brs',flat((.72,.46,.16),.25,1.0)); lamp=mat('lmp',glow((1,.62,.28),24)); red=mat('rd',flat((.14,.018,.012),.4))
+    win=mat('fw',fwin); iron=mat('irn',SC.m_scan('rusty_metal_02',1.5,(.34,.33,.35),.55,bump=.012,obj=True,metal=.7,rough=(.12,.75))); brass=mat('brs',flat((.72,.46,.16),.25,1.0)); lamp=mat('lmp',glow((1,.55,.20),5.5)); red=mat('rd',flat((.14,.018,.012),.4))
     g=Geo()
     for i in range(15):
         x=X0+i*17+r.uniform(-3,3); y=r.uniform(44,84); w=r.uniform(11,19); d=12; h=r.uniform(8,17); g.add(*box((x,y,h/2),(w,d,h)),smooth=False); k=int(w/2.2); nz=int(h/3.2)
@@ -332,7 +332,7 @@ def industry():
     SC.cards('chsm',SM,P,Z,(.62,.36,.27),(.10,.09,.12),flips=rr.choice([-1,1],len(P)),dens=.80,roll=rr.uniform(-.6,.6,len(P)),seed=6)
     P=[(X0+rr.uniform(-10,240),rr.uniform(8,60),rr.uniform(.5,9)) for _ in range(40)]; SC.cards('fsteam',['wisp0','wisp1','smoke2'],P,rr.uniform(4,10,40),(.55,.36,.26),(.12,.11,.13),flips=rr.choice([-1,1],40),dens=.38,roll=rr.uniform(-.4,.4,40),fade=(4,11),seed=7)
     # train on a viaduct running alongside
-    lo=loco([iron,brass,lamp,brick,mat('cw',glow((1,.62,.28),5)),red]); tr=empty('train'); lo.parent=tr; lo.rotation_euler=(0,0,0)
+    lo=loco([iron,brass,lamp,brick,mat('cw',glow((1,.55,.20),2.2)),red]); tr=empty('train'); lo.parent=tr; lo.rotation_euler=(0,0,0)
     P=[];Z=[]
     for j in range(44): P.append((4.4-j*1.25-rr.random(),rr.normal(0,.3+.03*j),5.1+2.1*math.log1p(j*.5)+rr.normal(0,.3))); Z.append(.95+.17*j)
     SC.cards('trsm',SM,P,Z,(1.0,.62,.42),(.17,.15,.18),flips=rr.choice([-1,1],len(P)),dens=.85,parent=tr,roll=rr.uniform(-.8,.8,len(P)),core=(.16,.07,.02),seed=8); light('POINT',(6.4,0,3.4),900,(1,.6,.28),.3,tr); light('POINT',(-3.3,0,1.6),180,(1,.3,.08),.3,tr)
@@ -341,10 +341,10 @@ def industry():
     g.add(*box((X0+110,24,5.45),(330,4.4,.5)),smooth=False); g.obj('viad',[brick]); 
     g=Geo(); [g.add(*box((X0+110,24+y,5.75),(330,.08,.14)),smooth=False) for y in(-.86,.86)]; g.obj('rail',[brass])
     # Edison bulbs: a string of filaments right beside the bullet's path + street lamps
-    gl=mat('blb',lambda n:n.mixs(n('ShaderNodeFresnel',IOR=1.35).outputs[0],n.transp(),n('ShaderNodeBsdfGlossy',Roughness=.03).outputs[0]),False); fil=mat('fil',glow((1,.50,.15),260),False); g=Geo(); u=np.linspace(0,1,22); rad=np.where(u<.25,.10,.10+.17*np.sin(np.clip((u-.25)/.75,0,1)*math.pi)**.8)
+    gl=mat('blb',lambda n:n.mixs(n('ShaderNodeFresnel',IOR=1.35).outputs[0],n.transp(),n('ShaderNodeBsdfGlossy',Roughness=.03).outputs[0]),False); fil=mat('fil',glow((1,.42,.09),11),False); g=Geo(); u=np.linspace(0,1,22); rad=np.where(u<.25,.10,.10+.17*np.sin(np.clip((u-.25)/.75,0,1)*math.pi)**.8)
     dn=Matrix.Rotation(math.pi/2,4,'Y'); g.add(*revolve(u*.75,np.maximum(rad*np.sqrt(np.clip((1-u)*12,0,1)),.004),24),m=0,M=dn); g.add(*revolve([-.16,.12],[.105,.105],18),m=1,M=dn); g.add(*tube([(.09*math.sin(t*2.2),.09*math.cos(t*2.2),-.30-.02*t-.07*(int(t*1.9)%2)) for t in np.linspace(0,9,40)],.006,5),m=2); g.add(*tube([(0,0,.1),(0,0,4)],.012,5),m=3)
     bulb=g.obj('bulb',[gl,brass,fil,iron]); P=[];xx=X0-20
-    while xx<X1: P.append((xx,1.9+2.2*rr.random(),5.0+rr.uniform(-1.3,1.0))); P.append((xx+1.8,-7.5-rr.random()*2,4.6+rr.uniform(-1,1.5))); xx+=3.7
+    while xx<X1: P.append((xx,3.4+2.6*rr.random(),5.5+rr.uniform(-.35,1.0))); P.append((xx+3,-7.5-rr.random()*2,5.6+rr.uniform(-.3,1.0))); xx+=6.4
     scatter('bulbs',P,rr.uniform(0,6.28,len(P)),np.full(len(P),.85),[bulb]); [light('POINT',(X0+i*18.5,2.6,4.6),80,(1,.58,.24),.15) for i in range(13)]
     g=Geo(); g.add(*tube([(0,0,0),(0,0,3.6)],[.09,.05],8)); g.add(*revolve([3.6,3.7,4.2,4.4],[.1,.2,.28,.02],6),m=1,M=Matrix.Rotation(-math.pi/2,4,'Y')); L=g.obj('lampost',[iron,lamp]); P=[(X0-10+i*13,9.5,0) for i in range(20)]; scatter('posts',P,np.zeros(20),np.full(20,1.0),[L]); [light('POINT',(X0-10+i*26,9,4),260,(1,.6,.28),.3) for i in range(9)]
     def key(T,f): tr.location=(T*24.0-25+(T-13)*11.5,24,5.8); tr.keyframe_insert('location',frame=f)

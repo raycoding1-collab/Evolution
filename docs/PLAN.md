@@ -1,6 +1,7 @@
 # Evolution, the remake: plan
 
-Status: draft, waiting for the owner's answers on AI footage and budget. Nothing is built yet.
+Status: in progress. **The owner decided: everything in Blender, $0, no AI-generated footage or images, and the final render split into
+20 parts that run at the same time on GitHub.** The four proof shots come first.
 
 ## The idea in one line
 A man at dawn throws a stone at the Moon. The throw takes 300,000 years to arrive.
@@ -51,31 +52,15 @@ Shots 14-16 repeat 1-3 on purpose: same framing, different world.
 4. Whole film as a rough moving version with sound, to fix timing.
 5. Final shots, sound, colour, check every frame, deliver.
 
-## Ways to make it, and what they cost
-Prices were looked up on 29 December 2026. *(official)* = the seller's own page. *(search)* = seen in search results only, to be
-confirmed before anything is bought. Totals are estimates.
-
-| | People | Rest | Cost of the four proofs | Whole film |
-|---|---|---|---|---|
-| **A. AI video, guided by 3D** (recommended) | Closest to filmed people | Closest to filmed | about $30 | about $120 including proofs |
-| **B. AI for people, 3D for the rest** | As A | Good 3D | about $30 | about $130-180 |
-| **C. 3D only, rented graphics card** | Better than version 1, still likely to look computer-made up close | Good 3D | about $15-30 | about $60-130 |
-| **D. 3D only, this machine** | As C, but noisy and low resolution | Close to version 1 | $0 | $0 |
-
-How the numbers were reached:
-- **AI video.** Kling 4.5: $0.066 a second for drafts at 480p, $0.246 a second at 1080p *(search)*. Assumes 8 drafts and 3 finals per
-  second kept. Seedance 2.6 is the main rival at about $0.20-0.62 a second *(search)*; both get tried on the proofs.
-- **Rented card.** RTX PRO 6000 at $2.75 an hour through Hugging Face, prepaid *(official)*. About 1,800 frames at an estimated 30-60 seconds
-  each is 15-30 hours, plus half again for tests.
-- **This machine.** Version 1 took about 8 hours for 1,113 frames at 6 samples. The same film at 1920 wide with 256 samples works out
-  at roughly 40 minutes a frame, about 50 days of non-stop rendering. That is why D means low quality.
-- **Low-cost AI.** LTX-2.5, an open model, runs on Hugging Face's shared cards: 5 free minutes a day, or 40 with a PRO subscription
-  *(official)*. Reviews rate it below Kling and Seedance for human movement.
-- **Ruled out for now:** running MiniMax H3 ourselves. Its licence excludes the EU, UK, USA and South Korea.
+## How it gets rendered for free
+- The repository is public, so GitHub's standard machines cost nothing, and a free account runs 20 jobs at once.
+- Each of the 20 parts renders its own share of the frames and saves as it goes, so a stopped part continues where it left off.
+- Estimate, to be replaced by a measurement on a real scene: 40 minutes a frame at 1920 wide and 256 samples on a machine like this one,
+  about 1,800 frames, 20 machines: roughly 60 hours. At 128 samples plus denoising, roughly half that.
+- GitHub's machine size and time limit per job still have to be checked with a small test before the big render.
 
 ## Checked so far
 - Two captured baseball pitches (CMU clips 124_01 and 124_02) and many pick-up clips exist, already converted, on Hugging Face
-  (`codepawl/cmu-mocap-glb`). **Not yet played back**: Hugging Face's file server is a separate address that this workspace blocks.
+  (`codepawl/cmu-mocap-glb`). Played back on our own body: a real throw, hand speed peaking at 13 m/s, release around frame 15 of 31.
   Credit needed: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
-- The connected Hugging Face account can run rented machines, but is on the free plan and needs credit first.
-- AI prices marked *(search)* still need confirming at the seller.
+- People are built with MPFB (free Blender add-on); its body and face shapes are CC0. Build script: `film/make_caveman_body.py`.

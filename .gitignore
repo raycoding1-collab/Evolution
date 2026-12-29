@@ -2,3 +2,4 @@ __pycache__/
 *.exr
 frames/
 png/
+__pycache__/

@@ -1,1 +1,12 @@
-{"width": 1920, "samples": 64, "format": "JPEG", "shots": {"shot01": "1-112", "shot04": "1-84", "shot08": "1-120"}, "note": "batch 1 of the full film: hand, herd, bullet"}
+{
+ "width": 1920,
+ "samples": 64,
+ "format": "JPEG",
+ "shots": {
+  "shot05": "1-104",
+  "shot09": "1-112",
+  "shot10": "1-104",
+  "shot06": "1-16"
+ },
+ "note": "batch 1 of the full film: hand, herd, bullet"
+}

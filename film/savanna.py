@@ -69,10 +69,10 @@ def m_leafy(name, a, b, trans=.45, reach=520.):
     N.n('ShaderNodeOutputMaterial', Surface=hazed(N, s_, reach)); return m
 
 
-def m_rock(name='Rock', a=(.085, .060, .042), b=(.165, .125, .092)):
+def m_rock(name='Rock', a=(.085, .060, .042), b=(.165, .125, .092), spots=.5):
     m, N = material(name); P = N.n('ShaderNodeTexCoord').outputs['Object']
     n1 = N.n('ShaderNodeTexNoise', Vector=P, Scale=3.2, Detail=9, Roughness=.62).outputs[0]; n2 = N.n('ShaderNodeTexNoise', Vector=P, Scale=28, Detail=8, Roughness=.7).outputs[0]
-    c = N.mix(N.ramp(n1, .35, .65), a, b); c = N.mix(N.math('MULTIPLY', N.ramp(n2, .52, .7), .5), c, tuple(.4 * x for x in a))
+    c = N.mix(N.ramp(n1, .35, .65), a, b); c = N.mix(N.math('MULTIPLY', N.ramp(n2, .52, .7), spots), c, tuple(.4 * x for x in a))
     p = N.n('ShaderNodeBsdfPrincipled', Base_Color=c, Roughness=.88, Normal=N.n('ShaderNodeBump', Height=N.math('ADD', n1, N.math('MULTIPLY', n2, .4)), Strength=.8, Distance=.03))
     N.n('ShaderNodeOutputMaterial', Surface=hazed(N, p)); return m
 
@@ -154,6 +154,29 @@ def acacia(rng, name, bark, leaf, height=7.):
     lm.attributes.new('along', 'FLOAT', 'POINT').data.foreach_set('value', np.repeat(np.clip((c[:, 2] / top - .75) * 4, 0, 1), 4).astype(np.float32))
     lm.attributes.new('shade', 'FLOAT', 'POINT').data.foreach_set('value', np.repeat(rng.random(len(c)) * .4, 4).astype(np.float32))
     print('ACACIA', name, 'wood', len(f), 'leaves', len(c), 'tips', len(T)); return wood, lm
+
+
+def baobab(rng, name, R=1.4, height=13.):
+    """A fat old baobab, leafless in the dry season. Bark in grey folds, seen from a hand's breadth away as it passes the lens."""
+    m, N = material('BaobabBark'); P = N.n('ShaderNodeTexCoord').outputs['Object']; sc = lambda v: N.n('ShaderNodeVectorMath', dict(operation='MULTIPLY'), i0=P, i1=v).outputs[0]
+    a = N.n('ShaderNodeTexNoise', Vector=sc((1., 1., .35)), Scale=1.6, Detail=9, Roughness=.62, Distortion=.6).outputs[0]; b = N.n('ShaderNodeTexNoise', Vector=sc((1., 1., 3.5)), Scale=2.2, Detail=8, Roughness=.6, Distortion=1.2).outputs[0]; c_ = N.n('ShaderNodeTexNoise', Vector=P, Scale=38., Detail=7, Roughness=.7).outputs[0]
+    c = N.mix(N.ramp(a, .3, .7), (.135, .098, .080), (.30, .235, .20)); c = N.mix(N.math('MULTIPLY', N.ramp(b, .54, .66), .6), c, (.075, .052, .040)); c = N.mix(N.math('MULTIPLY', N.ramp(c_, .5, .8), .35), c, (.40, .33, .28))
+    p = N.n('ShaderNodeBsdfPrincipled', Base_Color=c, Roughness=.85, Normal=N.n('ShaderNodeBump', Height=N.math('ADD', N.math('MULTIPLY', a, 1.), N.math('ADD', N.math('MULTIPLY', b, .7), N.math('MULTIPLY', c_, .15))), Strength=1., Distance=.10)); N.n('ShaderNodeOutputMaterial', Surface=hazed(N, p))
+    v, f = [], []; k, n = 72, 46; ph = rng.random(6) * 6.28; q = np.arange(k) / k * 2 * math.pi; H = height * .62
+    for i in range(n):
+        z = -.5 + (H + .5) * i / (n - 1); u = max(0, z) / H; r = R * (1.18 * math.exp(-max(0, z) * 1.6) * .30 + 1. - .18 * u - .35 * max(0, u - .82) / .18); lob = 1 + .055 * np.sin(q * 5 + ph[0] + .25 * z) + .035 * np.sin(q * 9 + ph[1] - .4 * z) + .02 * np.sin(q * 17 + ph[2]) + .018 * np.sin(z * 4 + 3 * np.sin(q * 2 + ph[3])); v.append(np.c_[np.cos(q) * r * lob, np.sin(q) * r * lob, np.full(k, z)])
+    f += [(i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k, (i + 1) * k + j) for i in range(n - 1) for j in range(k)] + [tuple((n - 1) * k + j for j in range(k))]; v = list(np.concatenate(v))
+    def limb(p, d, r, L, lvl):
+        m_ = 7; pts, rad = [p], [r]; e = p.copy(); dd = d / np.linalg.norm(d)
+        for i in range(m_): dd = dd + rng.normal(0, .17, 3) + np.array([0, 0, .06]); dd /= np.linalg.norm(dd); e = e + dd * L / m_; pts.append(e.copy()); rad.append(r * (1 - .55 * (i + 1) / m_))
+        n0 = len(v); kk = 10 if lvl < 2 else 5
+        for i, w in enumerate(pts):
+            t = pts[min(i + 1, m_)] - pts[max(i - 1, 0)]; t = t / np.linalg.norm(t); x = np.cross(t, [0, 0, 1] if abs(t[2]) < .9 else [1, 0, 0]); x /= np.linalg.norm(x); y = np.cross(t, x); v.extend(w + rad[i] * (x * math.cos(j / kk * 6.2832) + y * math.sin(j / kk * 6.2832)) for j in range(kk))
+            if i: f.extend((n0 + (i - 1) * kk + j, n0 + (i - 1) * kk + (j + 1) % kk, n0 + i * kk + (j + 1) % kk, n0 + i * kk + j) for j in range(kk))
+        if lvl < 4:
+            for _ in range(4 if lvl else 3): nd = dd * .6 + rng.normal(0, .62, 3) * [1, 1, .55]; limb(pts[rng.integers(3, m_ + 1)], nd, rad[-1] * rng.uniform(.6, .9), L * rng.uniform(.45, .7), lvl + 1)
+    for j in range(9): a_ = 6.283 * (j + rng.uniform(-.3, .3)) / 9; limb(np.array([math.cos(a_) * R * .42, math.sin(a_) * R * .42, H - rng.uniform(.1, .8)]), np.array([math.cos(a_), math.sin(a_), rng.uniform(.25, 1.1)]), R * rng.uniform(.20, .34), height * .30, 0)
+    print('BAOBAB', len(f)); return mesh(name, v, f, m)
 
 
 def scatter(name, kinds, pts, rot, scl, pick, wind=0.):

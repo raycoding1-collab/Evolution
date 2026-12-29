@@ -9,7 +9,7 @@ if wants shot02 shot03; then                                                    
   python3 "$F/paint_head.py" "$W/headpos.npz" "$F/assets/skins" "$W/maps"; rm "$W/headpos.npz"
   run "$W/body.blend" --python-exit-code 1 -P "$F/caveman_look.py" -- "$W/caveman.blend" "$W/maps" "$F/assets/skins"
 fi
-if wants shot06 shot07 && [ ! -d "$SMOKE/data" ]; then "$B" -b --python-exit-code 1 -P "$F/smoke_sim.py" -- "$SMOKE" 170 60 < /dev/null | grep SMOKE; fi      # gun smoke
+if wants shot04 shot05 shot06 shot07 shot08 shot11 shot13 && [ ! -d "$SMOKE/data" ]; then "$B" -b --python-exit-code 1 -P "$F/smoke_sim.py" -- "$SMOKE" 170 60 < /dev/null | grep SMOKE; fi      # gun smoke
 build() { case $1 in shot02|shot03) run "$W/caveman.blend" --python-exit-code 1 -P "$F/$1.py" -- "$W/$1.blend";; shot16) run "$F/assets/astro_body.blend" --python-exit-code 1 -P "$F/$1.py" -- "$W/$1.blend";; *) run --python-exit-code 1 -P "$F/$1.py" -- "$W/$1.blend";; esac; }
 for s in "$@"; do (build "$s" > "$W/$s.log" 2>&1 || { tail -30 "$W/$s.log"; exit 1; }; grep BUILT "$W/$s.log") & done
 for j in $(jobs -p); do wait "$j"; done; ls -la "$W"

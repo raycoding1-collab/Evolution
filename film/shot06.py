@@ -29,9 +29,11 @@ m = blast.material_('GunSmoke', 3.4, glow=(80., 17), t0=FIRE); mz = siege.MUZZLE
 gun = bpy.data.objects['Bombard']
 for t in range(FIRE - 1, LAST + 1): s = max(0, t - FIRE); key(gun, 'location', mz + Vector((0, .55 * (1 - math.exp(-s * .8)), 0)), t)
 old = blast.material_('OldSmoke', 1.6, (.62, .58, .55), far=True); [blast.puff(SMOKE, p, d, 1, s, old, r_, 26, 1.6) for p, d, s, r_ in ((Vector((-47, 116, 12)), (.5, -.1, 1), 2.6, 1.), (Vector((60, 128, 14)), (.45, .1, 1), 3.2, 2.), (Vector((-70, 60, 2)), (.6, .1, 1), 2.4, .4))]
+dust = blast.material_('OldDust', 3.2, (.76, .60, .42), far=True, fill=(.50, .34, .20, .10)); dq = path(1)          # we arrive in the dust of the last age, and leave it behind
+for dx, dy, dz, s, off, r_ in ((.0, 1.5, -2.6, 1.0, 14, .3), (-1.6, .2, -2.2, .9, 18, 2.), (1.8, 2.4, -2.4, 1.0, 16, 4.), (.2, 4.5, -3.2, 1.2, 12, 5.)): blast.puff(SMOKE, dq + Vector((dx, dy, dz)), (.1, .25, 1), 1, s, dust, r_, off, .5)
 blast.volumes(2.5, 200, 3)
 cam = look.camera(28, 10.); lerp = lambda a, b, x: a + (b - a) * min(1, max(0, x)) ** 2 * (3 - 2 * min(1, max(0, x)))
-for t in range(1, LAST + 1):                                       # the arrow keeps its place in the picture; the world swings round it
+for t in range(0, LAST + 1):                                       # the arrow keeps its place in the picture; the world swings round it
     u = (t - 1) / (T1 - 1); d = head(t); side = Vector((d.y, -d.x, 0)).normalized(); up_ = side.cross(d); a = lerp(.95, .30, u * 1.15); b = lerp(.42, .12, u * 1.2); back = lerp(1.02, .92, u)
     p = path(t) + side * a * .36 + up_ * b - d * back + look.hand_held(t, .008, 2); v = (path(t) + d * .10 - p).normalized(); s2 = v.cross(Vector((0, 0, 1))).normalized(); w = s2.cross(v)
     sx, sy = lerp(-.20, -.10, u), lerp(.12, -.16, u * 1.1); th = 18 / 28; v = (v - s2 * sx * th - w * sy * th / 2.39 * 2).normalized(); look.aim(cam, p, v, t, roll=lerp(-5, 1.5, u) + .4 * math.sin(t * .21)); cam.data.dof.focus_distance = (path(t) - p).length; cam.data.dof.keyframe_insert('focus_distance', frame=t)

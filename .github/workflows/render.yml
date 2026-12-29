@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: render
-  cancel-in-progress: true
+  cancel-in-progress: false
 env:
   BLENDER: 4.5.18
 jobs:
@@ -29,7 +29,7 @@ jobs:
       - name: Build the shots
         run: nproc; free -g | head -2; time bash film/build_all.sh ~/blender/blender "$PWD/work" $(python3 -c "import json;print(*json.load(open('film/farm.json'))['shots'])")
       - uses: actions/upload-artifact@v4
-        with: { name: shots, path: "work/shot*.blend", retention-days: 3, compression-level: 0 }
+        with: { name: shots, path: "work/shot*.blend\nwork/smoke/data/*.vdb\nwork/farm.txt", retention-days: 3, compression-level: 0 }
   render:
     needs: build
     runs-on: ubuntu-latest

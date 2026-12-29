@@ -19,6 +19,9 @@ def ground_z(x, y):
     return z * smooth(1.2, 6, r) + far * smooth(14, 120, r) - far * 0
 
 
+HAZE = [(.44, .36, .37), (1.15, .70, .38), .62]                         # colour away from the Sun, towards it, brightness
+
+
 def hazed(N, shader, reach=520., strength=1.):
     """Morning air: far things fade into the colour of the light behind them."""
     cam = N.n('ShaderNodeCameraData').outputs['View Distance']; inc = N.n('ShaderNodeNewGeometry').outputs['Incoming']
@@ -26,8 +29,8 @@ def hazed(N, shader, reach=520., strength=1.):
     f = N.math('MULTIPLY', f, N.math('MULTIPLY', N.n('ShaderNodeLightPath').outputs['Is Camera Ray'], strength))
     s = N.n('ShaderNodeVectorMath', dict(operation='DOT_PRODUCT'), i0=inc, i1=tuple(-direction(SUN_AZ, 2)))
     g = N.math('POWER', N.math('MAXIMUM', s.outputs['Value'], 0.), 3.)
-    col = N.mix(g, (.44, .36, .37), (1.15, .70, .38))
-    return N.n('ShaderNodeMixShader', i0=f, i1=shader, i2=N.n('ShaderNodeEmission', Color=col, Strength=.62))
+    col = N.mix(g, HAZE[0], HAZE[1])
+    return N.n('ShaderNodeMixShader', i0=f, i1=shader, i2=N.n('ShaderNodeEmission', Color=col, Strength=HAZE[2]))
 
 
 def mesh(name, v, f, mat=None, smooth_=True, uv=None):

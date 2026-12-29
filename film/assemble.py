@@ -31,9 +31,9 @@ def finish(x, n):
 
 def lettering(text, font, cx, y, gap, h=H):
     """Text set letter by letter with wide, even gaps; returns a mask."""
-    im = Image.new('L', (W, h)); d = ImageDraw.Draw(im); w = [d.textlength(c, font=font) for c in text]; g = gap * W / 1920; x = cx * W - (sum(w) + g * (len(text) - 1)) / 2
-    for c, a in zip(text, w): d.text((x, y * h), c, font=font, fill=255, anchor='ls'); x += a + g
-    return np.asarray(im, np.float32)[..., None] / 255
+    k = 4; font = font.font_variant(size=font.size * k); im = Image.new('L', (W * k, h * k)); d = ImageDraw.Draw(im); w = [d.textlength(c, font=font) for c in text]; g = gap * W / 1920 * k; x = cx * W * k - (sum(w) + g * (len(text) - 1)) / 2
+    for c, a in zip(text, w): d.text((round(x), round(y * h * k)), c, font=font, fill=255, anchor='ls'); x += a + g
+    return np.asarray(im.resize((W, h), Image.BOX), np.float32)[..., None] / 255                    # drawn four times too big, so slow movement stays even
 
 
 def title(x, n):

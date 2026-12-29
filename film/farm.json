@@ -3,9 +3,9 @@
  "samples": 64,
  "format": "JPEG",
  "shots": {
-  "shot05": "1-104",
-  "shot09": "1-112",
-  "shot06": "1-16"
+  "shot14": "1-100",
+  "shot15": "1-96",
+  "shot10": "1-98"
  },
- "note": "batch 2: spear, fighter, start of the arrow"
+ "note": "batch 4: glove, face in the visor, the new jet"
 }

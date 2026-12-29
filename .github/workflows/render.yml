@@ -1,0 +1,67 @@
+name: Render the film in 20 parts
+on:
+  push:
+    branches: [claude/evolution-remake]
+    paths: [film/farm.json]
+permissions:
+  contents: read
+concurrency:
+  group: render
+  cancel-in-progress: true
+env:
+  BLENDER: 4.5.18
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache
+        with: { path: ~/blender, key: "blender-4.5.18" }
+      - name: Get Blender
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          cd /tmp; U=https://download.blender.org/release/Blender4.5
+          curl -fsSLO "$U/blender-$BLENDER-linux-x64.tar.xz"; curl -fsSL "$U/blender-$BLENDER.sha256" | grep linux-x64.tar.xz | sha256sum -c -
+          mkdir -p ~/blender; tar xf "blender-$BLENDER-linux-x64.tar.xz" -C ~/blender --strip-components=1
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 >/dev/null; pip install --quiet numpy pillow
+      - name: Build the shots
+        run: nproc; free -g | head -2; time bash film/build_all.sh ~/blender/blender "$PWD/work" $(python3 -c "import json;print(*json.load(open('film/farm.json'))['shots'])")
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: "work/shot*.blend", retention-days: 3, compression-level: 0 }
+  render:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: ~/blender, key: "blender-4.5.18", fail-on-cache-miss: true }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 >/dev/null
+      - uses: actions/download-artifact@v4
+        with: { name: shots, path: work }
+      - name: Render this part
+        run: |
+          set -o pipefail
+          W=$(jq .width film/farm.json); S=$(jq .samples film/farm.json); export FMT=$(jq -r .format film/farm.json)
+          python3 film/part.py film/farm.json ${{ matrix.part }} 20 > mine.txt; cat mine.txt; mkdir -p frames
+          while read -r shot list; do ~/blender/blender -b "work/$shot.blend" --python-exit-code 1 -P film/render.py -- "frames/$shot" "$list" "$W" "$S" < /dev/null 2>&1 | grep -E "FRAME|rror"; done < mine.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "frames-${{ matrix.part }}", path: frames, retention-days: 7, compression-level: 0, if-no-files-found: ignore }
+  collect:
+    needs: render
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "frames-*", path: all, merge-multiple: true }
+      - run: find all -type f | wc -l; du -sh all
+      - uses: actions/upload-artifact@v4
+        with: { name: all-frames, path: all, retention-days: 7, compression-level: 0 }

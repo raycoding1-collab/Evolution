@@ -1,6 +1,7 @@
 """Paints the hunter's head: creases, bags, scar, sun damage, dirt. Input: position map. Output: colour, height and wear maps."""
 import sys, numpy as np
 from PIL import Image
+from concurrent.futures import ThreadPoolExecutor
 pos_file, skins, out = sys.argv[1:4]
 step = int(sys.argv[4]) if len(sys.argv) > 4 else 1               # 2 = half-size maps for quick looks
 rng = np.random.default_rng(7)
@@ -25,12 +26,16 @@ def noise(p, f, seed=0):
     return r * 2 - 1
 
 
+pool = ThreadPoolExecutor(4); CH = np.array_split(np.arange(len(P)), 4)
+
+
 def fbm(f, n=3, seed=0, p=P):
-    return sum(noise(p, f * 2.03 ** k, seed + k) * .5 ** k for k in range(n))
+    one = lambda c: sum(noise(p[c[0]:c[-1] + 1], f * 2.03 ** k, seed + k) * .5 ** k for k in range(n))
+    return np.concatenate(list(pool.map(one, CH)))
 
 
 wob_a, wob_z = fbm(160, 2, 1) * .0011, fbm(160, 2, 5) * .0011
-break_ = np.clip(.75 + .6 * fbm(110, 2, 9), .15, 1.15)            # creases fade in and out along their length
+break_ = np.clip(.62 + 1.15 * fbm(85, 2, 9), .0, 1.15)            # creases fade in and out along their length
 H = np.zeros(len(P), np.float32)                                 # height, millimetres
 C = np.zeros(len(P), np.float32)                                 # how deep in a crease (dirt and shadow collect there)
 
@@ -43,7 +48,7 @@ def crease(pts, depth, width, sides=(1, -1), jitter=.0008):
         t = np.linspace(0, len(q) - 1, 4 * len(q)); q = np.c_[np.interp(t, range(len(q)), q[:, 0]), np.interp(t, range(len(q)), q[:, 1])]
         for _ in range(3):
             q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
-        lo, hi = q.min(0) - 5 * width, q.max(0) + 5 * width
+        lo, hi = q.min(0) - 7 * width, q.max(0) + 7 * width
         k = np.where((a > lo[0]) & (a < hi[0]) & (z > lo[1]) & (z < hi[1]) & (y < -.02))[0]
         if not len(k):
             continue
@@ -55,16 +60,16 @@ def crease(pts, depth, width, sides=(1, -1), jitter=.0008):
             b = r < best; best[b] = r[b]; par[b] = ((j + w[b]) / (len(q) - 1))
         taper = np.clip(np.minimum(par, 1 - par) * 5, 0, 1) ** .7 * break_[k]
         g = best / width
-        prof = -np.exp(-g ** 2) + .38 * np.exp(-((g - 2.0) / .9) ** 2)      # a groove with soft shoulders
+        prof = -.62 * np.exp(-(g / 1.5) ** 2) - .26 * np.exp(-(g / .55) ** 2) + .30 * np.exp(-((g - 3.0) / 1.5) ** 2)      # broad fold, fine line at the bottom, soft shoulders
         H[k] += depth * taper * prof
-        C[k] = np.maximum(C[k], taper * np.exp(-(g / 1.1) ** 2) * min(1, depth / .5))
+        C[k] = np.maximum(C[k], taper * np.exp(-(g / .8) ** 2) * min(1, depth / .5))
 
 
 B = .0  # both sides at once unless said otherwise
 for zz, dep in ((1.6630, .50), (1.6705, .62), (1.6785, .58), (1.6865, .42), (1.6935, .25)):        # forehead
     n = np.linspace(-.050, .050, 9)
-    crease([(v, zz + .0022 * np.cos(v * 60) - .10 * abs(v) ** 1.35 * 1.0) for v in n], dep, .00095, sides=(1,), jitter=.0011)
-crease([(.0062, 1.6385), (.0070, 1.647), (.0060, 1.6575)], .62, .0010)                              # between the brows
+    crease([(v, zz + .0022 * np.cos(v * 60) - .10 * abs(v) ** 1.35 * 1.0) for v in n], dep * .95, .00115, sides=(1,), jitter=.0014)
+crease([(.0062, 1.6385), (.0070, 1.647), (.0060, 1.6575)], .45, .0011)                              # between the brows
 crease([(.0110, 1.6420), (.0125, 1.650), (.0118, 1.656)], .28, .0008)
 crease([(-.012, 1.6325), (0, 1.6305), (.012, 1.6325)], .40, .0010, sides=(1,))                      # root of the nose
 for e, dz, L, dep in ((.0010, .0115, .021, .34), (.0004, .0062, .024, .46), (0, .0008, .026, .55), (-.0008, -.0058, .025, .46), (-.002, -.0125, .023, .36), (-.003, -.0190, .019, .22)):
@@ -90,8 +95,10 @@ for ang, f, amt in ((.9, 720, .055), (-.8, 650, .050), (.1, 540, .035)):
     H -= amt * np.clip(np.cos(ph * np.pi) - .35, 0, 1) * np.clip(.6 + fbm(45, 2, 41), 0, 1.2) * (1 - lip)
 H += .10 * fbm(330, 3, 50) + .22 * fbm(70, 2, 60) * front                     # lumps under the skin
 lipz = np.clip(lip, 0, 1)
-crack = np.clip(np.cos((a + .0006 * fbm(300, 2, 71)) * 2 * np.pi / .0021) - .2, 0, 1)
-H -= lipz * (.22 * crack + .10 * np.clip(fbm(500, 2, 73), 0, 1))
+lp = P * np.array([1, .25, .22], np.float32)
+v1, v2 = fbm(520, 3, 71, lp), fbm(1100, 2, 77, lp)
+crack = np.clip(1 - np.abs(v1) / .16, 0, 1) ** 1.5 * np.clip(.5 + 1.4 * fbm(170, 2, 78), 0, 1) + .35 * np.clip(1 - np.abs(v2) / .2, 0, 1)
+H -= lipz * (.17 * crack + .06 * np.clip(fbm(500, 2, 73), 0, 1))
 H[np.abs(H) > 1.6] = np.sign(H[np.abs(H) > 1.6]) * 1.6
 
 # colour: two aligned photo skins, blended to a sun-browned tone
@@ -106,12 +113,13 @@ def sample(path):
 
 
 lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
-A, K = lin(sample(skins + '/old_asian_male/old_lightskinned_male_diffuse2.png')), lin(sample(skins + '/old_african_male/old_darkskinned_male_diffuse.png'))
+A, K = lin(sample(skins + '/old_lightskinned_male_diffuse2.png')), lin(sample(skins + '/old_darkskinned_male_diffuse.png'))
 col = np.exp(np.log(A + 1e-4) * .52 + np.log(K + 1e-4) * .48)
 nose = np.exp(-(np.hypot(x, z - 1.588) / .016) ** 2) * front; cheek = np.exp(-(np.hypot(np.abs(a) - .043, z - 1.598) / .017) ** 2)
 fore = np.exp(-((z - 1.678) / .016) ** 2) * front
 burn = np.clip(.75 * nose + .55 * cheek + .30 * fore, 0, 1) * (.7 + .5 * fbm(90, 3, 80))
-col *= 1 + burn[:, None] * np.array([.42, -.02, -.10])
+col = col * np.array([1.02, 1.42, 1.80])                          # the photos lean red; pull them towards sun-browned
+col *= 1 + burn[:, None] * np.array([.24, .00, -.06])
 eye = np.exp(-(np.hypot((np.abs(a) - .031) / 1.35, z - 1.622) / .0125) ** 2)
 col *= 1 - eye[:, None] * np.array([.26, .34, .28])
 col *= (1 + .16 * fbm(38, 3, 90) + .10 * fbm(260, 2, 95))[:, None]
@@ -119,8 +127,8 @@ sp = noise(P, 520, 100) + .5 * noise(P, 900, 101)
 spots = np.clip((sp - .78) * 5, 0, 1) * np.clip(.4 + burn + fore, 0, 1)
 col *= 1 - spots[:, None] * np.array([.32, .42, .46])
 col = col * (1 - .35 * scar[:, None]) + .35 * scar[:, None] * np.array([.42, .24, .18])
-col *= 1 - .45 * C[:, None] * np.array([.75, 1, 1])
-dirt = np.clip(.55 * C + np.clip(fbm(26, 4, 110) - .05, 0, 1) * .9 + np.clip(fbm(210, 3, 115) - .45, 0, 1) * 1.1, 0, 1)
+col *= 1 - .20 * C[:, None] * np.array([.9, 1, 1])
+dirt = np.clip(.26 * C + np.clip(fbm(26, 4, 110) - .05, 0, 1) * .9 + np.clip(fbm(210, 3, 115) - .45, 0, 1) * 1.1, 0, 1)
 dirt *= np.clip(1 - .7 * nose, .2, 1) * (1 - .5 * lipz)
 col = col * (1 - .62 * dirt[:, None]) + .62 * dirt[:, None] * np.array([.060, .040, .026])
 dry = lipz * np.clip(fbm(420, 2, 120) + .1, 0, 1)

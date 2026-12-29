@@ -14,7 +14,7 @@ for v in me.vertices:
             w[v.index] = x.weight
 lips = h.vertex_groups['lips'].index
 lp = np.array([max([x.weight for x in v.groups if x.group == lips], default=0) for v in me.vertices])
-src = me.uv_layers.active
+src = me.uv_layers['UVMap']                 # always the original layout, so running twice gives the same window
 n = len(me.loops)
 uv = np.empty(n * 2); src.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
 vi = np.empty(n, int); me.loops.foreach_get('vertex_index', vi)

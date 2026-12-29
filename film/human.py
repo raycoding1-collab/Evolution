@@ -13,6 +13,8 @@ EXPRESSIONS = ['eye-left-closure', 'eye-right-closure', 'eye-left-slit', 'eye-ri
 # Face and body of the hunter: heavy brow, broad once-broken nose, strong jaw, lean and weathered.
 CAVEMAN_MACRO = dict(gender=1.0, age=0.64, muscle=0.97, weight=0.52, proportions=0.62, height=0.50,
                      cupsize=0.5, firmness=0.5, race=dict(asian=0.22, caucasian=0.38, african=0.40))
+BOTH_SIDES = {'upperarm-shoulder-muscle-incr': .75, 'upperarm-muscle-incr': .85, 'lowerarm-muscle-incr': .9, 'lowerarm-scale-horiz-incr': .3, 'upperleg-muscle-incr': .9, 'upperleg-scale-horiz-incr': .25,
+              'upperleg-scale-depth-incr': .2, 'lowerleg-muscle-incr': .95, 'lowerleg-scale-horiz-incr': .25, 'hand-scale-incr': .35, 'hand-fingers-diameter-incr': .45, 'foot-scale-incr': .25}
 CAVEMAN_DETAIL = {
     'eyebrows-trans-forward': 0.85, 'eyebrows-trans-down': 0.45, 'eyebrows-angle-down': 0.25,
     'forehead-trans-backward': 0.55, 'forehead-scale-vert-decr': 0.25, 'forehead-temple-decr': 0.35,
@@ -23,12 +25,12 @@ CAVEMAN_DETAIL = {
     'mouth-scale-horiz-incr': 0.35, 'mouth-lowerlip-volume-decr': 0.15, 'mouth-laugh-lines-in': 0.55,
     'mouth-philtrum-volume-incr': 0.2, 'head-rectangular': 0.35, 'head-scale-depth-incr': 0.3,
     'head-fat-decr': 0.35,
-    'torso-vshape-incr': 0.55, 'torso-muscle-dorsi-incr': 0.5, 'torso-muscle-pectoral-incr': 0.45,
+    'torso-vshape-incr': 0.55, 'torso-muscle-dorsi-incr': 0.8, 'torso-muscle-pectoral-incr': 0.65,
     'torso-scale-horiz-incr': 0.25, 'neck-scale-horiz-incr': 0.45, 'neck-scale-depth-incr': 0.35,
-    'l-upperarm-muscle-incr': 0.4, 'r-upperarm-muscle-incr': 0.5, 'l-lowerarm-muscle-incr': 0.45, 'r-lowerarm-muscle-incr': 0.55,
-    'l-upperleg-muscle-incr': 0.35, 'r-upperleg-muscle-incr': 0.35, 'l-lowerleg-muscle-incr': 0.35, 'r-lowerleg-muscle-incr': 0.35,
+    'measure-shoulder-dist-incr': 0.35, 'measure-wrist-circ-incr': 0.35, 'measure-knee-circ-incr': 0.25, 'measure-ankle-circ-incr': 0.3,
     'hip-scale-horiz-decr': 0.3, 'stomach-tone-incr': 0.6,
 }
+CAVEMAN_DETAIL |= {f'{side}-{k}': v for side in 'lr' for k, v in BOTH_SIDES.items()}
 
 
 def build(name, macro, detail):

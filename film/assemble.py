@@ -1,5 +1,6 @@
 """Puts rendered frames, dissolves, title, grain and sound together, in the order given by edit.py.
 python3 assemble.py framesdir sound.wav out.mp4 [width] [first last]     (first/last: only that stretch of the film, without sound)
+env CRF=12: a master for deliver.sh, which makes the file of the right size
 env DRAFT=1: a shot or frame that is not there yet is replaced by the nearest one, or by grey"""
 import sys, os, subprocess, glob, numpy as np
 from PIL import Image, ImageFilter, ImageDraw, ImageFont
@@ -67,7 +68,7 @@ def picture(n):
 
 if __name__ == '__main__':
     snd = ['-i', SND, '-c:a', 'aac', '-b:a', '256k'] if (A, B) == (0, TOTAL) and SND != '-' else []
-    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{BH}', '-r', str(FPS), '-i', '-', *snd, '-c:v', 'libx264', '-preset', 'slow', '-crf', '17' if W > 1300 else '20', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE); pad = (BH - H) // 2
+    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{BH}', '-r', str(FPS), '-i', '-', *snd, '-c:v', 'libx264', '-preset', 'slow', '-crf', os.environ.get('CRF', '17' if W > 1300 else '20'), '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE); pad = (BH - H) // 2
     for n in range(A, B):
         f = np.zeros((BH, W, 3), np.uint8); x = picture(n)
         if x is not None: v = soft((n - LEAD + 1) / FADE_IN) * soft((END_PICTURE - n) / FADE_OUT); f[pad:pad + H] = (np.clip(finish(x, n) * v, 0, 1) * 255 + .5).astype(np.uint8)

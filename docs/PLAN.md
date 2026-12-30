@@ -1,7 +1,7 @@
 # Evolution, the remake: plan
 
-Status: in progress. **The owner decided: everything in Blender, $0, no AI-generated footage or images, and the final render split into
-20 parts that run at the same time on GitHub.** The proof shots were approved on 29 December; all 17 shots are now built and rendering.
+Status: **last pictures rendering on 30 December.** The film will be `evolution_remake.mp4`. The owner decided: everything in Blender, $0, no AI-generated footage or images, and the
+final render split into 20 parts that ran at the same time on GitHub.
 
 ## The idea in one line
 A man at dawn throws a stone at the Moon. The throw takes 300,000 years to arrive.
@@ -56,7 +56,7 @@ Shots 14-16 repeat 1-3 on purpose: same framing, different world.
 - The repository is public, so GitHub's standard machines cost nothing, and a free account runs 20 jobs at once.
 - Each of the 20 parts renders its own share of the frames and saves as it goes, so a stopped part continues where it left off.
 - Measured on GitHub's machines (4 cores, 15 GB) at 1920 wide, 64 samples plus denoising: 264 frames took 3 h 15 min on 20 machines and 175 took
-  2 h 30 min, so about 75 frames an hour. The roughly 1,360 frames still missing need about 18 hours, in runs of at most 6 hours per job.
+  2 h 30 min, so about 75 frames an hour. A whole film of 1,865 frames is therefore about a day of rendering, in runs of at most 6 hours per job.
 - Finished frames come back on the branch `claude/evolution-frames`, to which every run adds its shots.
 
 ## Where the shots stand
@@ -64,19 +64,19 @@ The order, lengths and blends of the final film are in `film/edit.py`; pictures 
 
 | Shot | Main files | State |
 |---|---|---|
-| 1 hand and stone | `shot01.py`, `pick.py`, `stone.py` | Built, on the farm |
-| 2 face | `shot02.py`, `caveman_look.py` | Rendered once; redone because of a pale tuft of beard in the sun |
-| 3 throw | `shot03.py`, `throw_motion.py` | Rendered |
-| 4 stone over the herd | `shot04.py`, `beasts.py`, `savanna.py` | Built, on the farm |
-| 5 spear, old kingdoms | `shot05.py`, `ancient.py` | Built, on the farm |
-| 6 arrow, siege | `shot06.py`, `siege.py`, `blast.py` | Rendered; frames 1 to 16 redone |
-| 7 cannonball, sea battle | `shot07.py`, `sea.py` | Rendered once; redone with 324 sailors |
-| 8 bullet, steam | `shot08.py`, `industry.py` | Built, on the farm |
-| 9 fighter, 10 jet | `shot09.py`, `shot10.py`, `aircraft.py`, `clouds.py`, `city.py` | Built, on the farm |
-| 11 Moon rocket, 12 orbit, 13 starship | `shot11.py`, `shot12.py`, `shot13.py`, `space.py`, `moonworld.py` | Built, on the farm |
-| 14 glove, 15 face in the visor | `shot14.py`, `shot15.py`, `astronaut.py` | Built |
-| 16 astronaut's throw | `shot16.py`, `astro_motion.py` | Rendered |
-| 17 the stone alone, title | `shot17.py` | Built |
+| 1 hand and stone | `shot01.py`, `pick.py`, `stone.py` | Finished |
+| 2 face | `shot02.py`, `caveman_look.py` | Finished; made a second time because of a pale tuft of beard in the sun |
+| 3 throw | `shot03.py`, `throw_motion.py` | Finished |
+| 4 stone over the herd | `shot04.py`, `beasts.py`, `savanna.py` | Finished |
+| 5 spear, old kingdoms | `shot05.py`, `ancient.py` | Finished |
+| 6 arrow, siege | `shot06.py`, `siege.py`, `blast.py` | Finished |
+| 7 cannonball, sea battle | `shot07.py`, `sea.py` | Finished; made a second time with 324 sailors |
+| 8 bullet, steam | `shot08.py`, `industry.py` | Finished |
+| 9 fighter, 10 jet | `shot09.py`, `shot10.py`, `aircraft.py`, `clouds.py`, `city.py` | Finished |
+| 11 Moon rocket, 12 orbit, 13 starship | `shot11.py`, `shot12.py`, `shot13.py`, `space.py`, `moonworld.py` | 11 finished; 12 and 13 on the farm for the last time |
+| 14 glove, 15 face in the visor | `shot14.py`, `shot15.py`, `astronaut.py` | Finished |
+| 16 astronaut's throw | `shot16.py`, `astro_motion.py` | First half finished; second half on the farm for the last time |
+| 17 the stone alone, title | `shot17.py` | Finished |
 | Sound | `sound.py`, `score.py` | Made from noise and tones; levels measured, never heard by the maker |
 
 ## Checked so far

@@ -48,12 +48,20 @@ CREDITS = [(.44, 'Inter-Light', 25, 'Modelled, animated and rendered in Blender.
 def credits(k): m = sum(lettering(t, FONT(f, px), .5, y, .6, BH) for y, f, px, t in CREDITS); return m * .72 * soft(k / 16) * soft((TOTAL - END_PICTURE - k) / 18)
 
 
+def melt(p, q, t, m):
+    """From one picture to the next. In the longer ones the old thing sinks into the haze before the new one comes out of it, so the two never lie on top of each other."""
+    p, q = p ** 2.2, q ** 2.2; a = soft(t); mix = p * (1 - a) + q * a
+    if m < 5: return mix ** (1 / 2.2)
+    u, v = soft(1 - t * 1.55), soft(1 - (1 - t) * 1.55); s = [np.asarray(Image.fromarray(mix[..., c]).resize((19, 8), Image.BOX).resize((W, H), Image.BICUBIC), np.float32) for c in range(3)]
+    return np.clip(p * u + q * v + np.dstack(s) * (1 - u - v), 0, 1) ** (1 / 2.2)
+
+
 def picture(n):
     """The film's picture number n, before finishing: None is black."""
     here = [(s, a + n - k, k, m) for s, a, b, k, m in SEG if k <= n < k + b - a + 1]
     if not here: return None
     if len(here) == 1: x = load(*here[0][:2])
-    else: (s, f, _, _), (s2, f2, k, m) = here; a = soft((n - k + 1) / (m + 1)); x = (load(s, f) ** 2.2 * (1 - a) + load(s2, f2) ** 2.2 * a) ** (1 / 2.2)
+    else: (s, f, _, _), (s2, f2, k, m) = here; x = melt(load(s, f), load(s2, f2), (n - k + 1) / (m + 1), m)
     return title(x, n)
 
 

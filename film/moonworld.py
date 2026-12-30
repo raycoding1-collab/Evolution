@@ -56,6 +56,27 @@ def sky(stars=1., milky=1.):
     l = bpy.data.lights.new('PlanetShine', 'SUN'); l.energy = .55; l.color = (1, .82, .62); l.angle = math.radians(24); o = link('PlanetShine', l); o.rotation_euler = direction(GIANT[0], 25).to_track_quat('Z', 'Y').to_euler()
 
 
+def deep_sky(pole, milky=1., stars=1.):
+    """Night sky for a view with nothing else in it: few bright stars, more and more faint ones, crowded along a Milky Way with dark lanes. pole: axis of the Milky Way."""
+    N = Nodes(bpy.context.scene.world.node_tree); V = N.n('ShaderNodeTexCoord').outputs['Generated']; vec = lambda op, a, b=None, s=None: N.n('ShaderNodeVectorMath', dict(operation=op), **{k: v for k, v in dict(i0=a, i1=b, Scale=s).items() if v is not None}).outputs[0]
+    mw = N.n('ShaderNodeVectorMath', dict(operation='DOT_PRODUCT'), i0=V, i1=tuple(pole)).outputs['Value']; w1 = N.n('ShaderNodeTexNoise', Vector=V, Scale=4.5, Detail=12, Roughness=.66, Distortion=.08).outputs[0]; w2 = N.n('ShaderNodeTexNoise', Vector=vec('ADD', V, (3.1, 1.7, .4)), Scale=9., Detail=14, Roughness=.68, Distortion=.12).outputs[0]
+    off = N.math('ADD', mw, N.math('MULTIPLY', N.math('SUBTRACT', w1, .5), .16)); g = lambda k: N.math('EXPONENT', N.math('MULTIPLY', N.math('MULTIPLY', off, off), -k)); wide, core = g(34.), g(210.)
+    lane = N.math('MULTIPLY', N.ramp(w2, .47, .60), core); body = N.math('MULTIPLY', N.math('ADD', N.math('MULTIPLY', wide, .30), N.math('MULTIPLY', core, .85)), N.ramp(w1, .26, .72, .25, 1.)); body = N.math('MULTIPLY', body, N.math('SUBTRACT', 1., N.math('MULTIPLY', lane, .86))); tot = vec('SCALE', N.mix(core, (.46, .60, 1.), (1., .86, .74)), s=N.math('MULTIPLY', body, .040 * milky))
+    for s, lo, dim, crowd in ((46, .024, .30, 0.), (120, .052, .085, .3), (280, .11, .036, .65), (520, .20, .020, .85)):
+        v = N.n('ShaderNodeTexVoronoi', dict(feature='F1'), Vector=V, Scale=s); r = N.n('ShaderNodeSeparateColor', Color=v.outputs['Color']); L = N.math('MINIMUM', N.math('DIVIDE', dim * stars, N.math('MAXIMUM', r.outputs[0], .004)), 22.); near = N.ramp(v.outputs['Distance'], 0., lo, 1, 0); L = N.math('MULTIPLY', L, N.math('MULTIPLY', near, near))
+        if crowd: L = N.math('MULTIPLY', L, N.math('LESS_THAN', r.outputs[2], N.math('ADD', 1. - crowd, N.math('MULTIPLY', body, crowd * 1.6))))
+        tot = vec('ADD', tot, vec('SCALE', N.mix(r.outputs[1], (1, .78, .58), (.66, .80, 1)), s=L))
+    cam = N.n('ShaderNodeLightPath').outputs['Is Camera Ray']; N.n('ShaderNodeOutputWorld', Surface=N.n('ShaderNodeBackground', Color=N.mix(cam, (.0035, .0038, .0045), tot), Strength=1.))
+
+
+def home(o, R, sun, glow=.030):
+    """The blue planet seen from very far: sunlit side, cloud swirls, a breath of blue air round it. o: a ball of radius R; the light is worked out here, not by lamps."""
+    m, N = material('HomeBall'); g = N.n('ShaderNodeNewGeometry'); dot = lambda a, b: N.n('ShaderNodeVectorMath', dict(operation='DOT_PRODUCT'), i0=a, i1=b).outputs['Value']; day = N.ramp(dot(g.outputs['Normal'], tuple(sun)), -.10, .75); face = N.math('ABSOLUTE', dot(g.outputs['Normal'], g.outputs['Incoming'])); P = N.n('ShaderNodeTexCoord').outputs['Object']
+    c = N.n('ShaderNodeTexNoise', Vector=P, Scale=1.5 / R, Detail=4, Roughness=.55, Distortion=1.0).outputs[0]; l = N.n('ShaderNodeTexNoise', Vector=P, Scale=1.3 / R, Detail=4).outputs[0]; col = N.mix(N.ramp(l, .52, .60), (.012, .085, .48), (.09, .13, .07)); col = N.mix(N.ramp(c, .50, .68), col, (.92, .95, 1.)); col = N.mix(N.math('POWER', N.math('SUBTRACT', 1., face), 2.2), col, (.30, .62, 1.)); N.n('ShaderNodeOutputMaterial', Surface=N.n('ShaderNodeEmission', Color=col, Strength=N.math('MULTIPLY', day, 1.35))); o.data.materials.clear(); o.data.materials.append(m)
+    m, N = material('HomeAir'); g = N.n('ShaderNodeNewGeometry'); face = N.math('ABSOLUTE', N.n('ShaderNodeVectorMath', dict(operation='DOT_PRODUCT'), i0=g.outputs['Normal'], i1=g.outputs['Incoming']).outputs['Value']); e = N.n('ShaderNodeEmission', Color=(.10, .36, 1., 1), Strength=N.math('MULTIPLY', N.math('POWER', face, 9.), glow)); N.n('ShaderNodeOutputMaterial', Surface=N.n('ShaderNodeAddShader', i0=N.n('ShaderNodeBsdfTransparent'), i1=e))
+    b = bmesh.new(); bmesh.ops.create_uvsphere(b, u_segments=48, v_segments=24, radius=R * 4.5); me = bpy.data.meshes.new('HomeAir'); b.to_mesh(me); b.free(); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.materials.append(m); a = link('HomeAir', me); a.location = o.location; return a
+
+
 def giant(D=5200., deg=16.5):
     """Banded gas giant with rings. The ball and the ring shadows are lit by the same Sun."""
     m, N = material('Giant'); P = N.n('ShaderNodeTexCoord').outputs['Object']; x = N.n('ShaderNodeSeparateXYZ', Vector=P); R = D * math.tan(math.radians(deg / 2)); lat = N.math('DIVIDE', x.outputs[2], R); sw = N.n('ShaderNodeVectorMath', dict(operation='MULTIPLY'), i0=P, i1=(1.6 / R, 1.6 / R, 9. / R)).outputs[0]

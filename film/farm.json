@@ -3,9 +3,8 @@
  "samples": 64,
  "format": "JPEG",
  "shots": {
-  "shot14": "1-100",
-  "shot15": "1-96",
-  "shot10": "1-98"
+  "shot02": "1-108",
+  "shot07": "1-84"
  },
- "note": "batch 4: glove, face in the visor, the new jet"
+ "note": "batch 5: the hunter's face with the new beard, the ships with their crews (shot17 is rendered on the workshop machine)"
 }

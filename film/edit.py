@@ -3,7 +3,7 @@ FPS = 24
 # shot, first frame, last frame, frames shared with the shot before it (a dissolve)
 CUT = [('shot01', 1, 112, 0), ('shot02', 1, 108, 0), ('shot03', 1, 67, 0),
        ('shot04', 1, 81, 0), ('shot05', 2, 104, 2), ('shot06', 3, 86, 7), ('shot07', 1, 84, 2),
-       ('shot08', 1, 120, 0), ('shot09', 1, 112, 7), ('shot10', 1, 96, 5), ('shot11', 1, 98, 7), ('shot12', 1, 102, 7), ('shot13', 1, 107, 5), ('shot14', 1, 100, 6),
+       ('shot08', 1, 120, 3), ('shot09', 1, 112, 7), ('shot10', 1, 96, 5), ('shot11', 1, 98, 7), ('shot12', 1, 102, 7), ('shot13', 1, 107, 5), ('shot14', 1, 100, 6),
        ('shot15', 1, 96, 0), ('shot16', 8, 95, 0), ('shot17', 1, 248, 0)]
 LEAD, FADE_IN, FADE_OUT, CREDIT = 14, 22, 26, 96                                 # black before; fade up; fade to black at the end; credit lines on black
 SEG, n = [], LEAD                                                                # (shot, first, last, frame of the film on which it starts, dissolve)

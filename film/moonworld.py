@@ -69,6 +69,11 @@ def deep_sky(pole, milky=1., stars=1.):
     cam = N.n('ShaderNodeLightPath').outputs['Is Camera Ray']; N.n('ShaderNodeOutputWorld', Surface=N.n('ShaderNodeBackground', Color=N.mix(cam, (.0035, .0038, .0045), tot), Strength=1.))
 
 
+def across(cam, x, y, tilt):
+    """Axis of a Milky Way that crosses this camera's picture at (x, y), in fractions of half its width, rising to the right by `tilt` degrees."""
+    q = cam.matrix_world.to_quaternion(); k = .5 * cam.data.sensor_width / cam.data.lens; t = math.radians(tilt); return (q @ Vector((x * k, y * k, -1))).cross(q @ Vector((math.cos(t), math.sin(t), 0))).normalized()
+
+
 def home(o, R, sun, glow=.030):
     """The blue planet seen from very far: sunlit side, cloud swirls, a breath of blue air round it. o: a ball of radius R; the light is worked out here, not by lamps."""
     m, N = material('HomeBall'); g = N.n('ShaderNodeNewGeometry'); dot = lambda a, b: N.n('ShaderNodeVectorMath', dict(operation='DOT_PRODUCT'), i0=a, i1=b).outputs['Value']; day = N.ramp(dot(g.outputs['Normal'], tuple(sun)), -.10, .75); face = N.math('ABSOLUTE', dot(g.outputs['Normal'], g.outputs['Incoming'])); P = N.n('ShaderNodeTexCoord').outputs['Object']

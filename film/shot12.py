@@ -34,6 +34,6 @@ fl = bpy.data.lights.new('Key', 'SUN'); fl.energy = 1.1; fl.color = (.70, .80, 1
 cam = look.camera(26, 11.); cam.data.clip_end = 400000
 for t in range(0, LAST + 2):
     u = S(1, LAST, t); s = t / 24; pos = Vector((-14 + 20 * u, -98 + 20 * u, 44 - 7 * u)) + look.hand_held(t, .05, 2); aim = Vector((lerp(-6, 6, u), 0, lerp(-6, -4, u))); look.aim(cam, pos, (aim - pos).normalized(), t, roll=lerp(-7, 3, u)); cam.data.dof.focus_distance = 90; cam.data.dof.keyframe_insert('focus_distance', frame=t)
-look.setup(exposure=.35)
+look.setup(exposure=.35); sc.frame_set(50); moonworld.deep_sky(moonworld.across(cam, .22, .33, 32), .8, .8)
 look.flare(cam, lambda t: direction(*SUN(t)), lambda t: (1.1 * S(60, 84, t) + 3. * S(84, LAST, t), .22 * S(66, 88, t) + 26. * S(84, LAST, t) ** 2.2), LAST)
 sc.cycles.max_bounces = 5; sc.frame_start, sc.frame_end = 1, LAST; sc.frame_set(1); bpy.ops.wm.save_as_mainfile(filepath=out, compress=True); print('BUILT', LAST, 'frames', round(time.time() - t0, 1), 's', round(os.path.getsize(out) / 1e6), 'MB')

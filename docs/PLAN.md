@@ -1,6 +1,6 @@
 # Evolution, the remake: plan
 
-Status: **last pictures rendering on 30 December.** The film will be `evolution_remake.mp4`. The owner decided: everything in Blender, $0, no AI-generated footage or images, and the
+Status: **finished on 30 December.** The film is `evolution_remake.mp4`. The owner decided: everything in Blender, $0, no AI-generated footage or images, and the
 final render split into 20 parts that ran at the same time on GitHub.
 
 ## The idea in one line
@@ -73,9 +73,9 @@ The order, lengths and blends of the final film are in `film/edit.py`; pictures 
 | 7 cannonball, sea battle | `shot07.py`, `sea.py` | Finished; made a second time with 324 sailors |
 | 8 bullet, steam | `shot08.py`, `industry.py` | Finished |
 | 9 fighter, 10 jet | `shot09.py`, `shot10.py`, `aircraft.py`, `clouds.py`, `city.py` | Finished |
-| 11 Moon rocket, 12 orbit, 13 starship | `shot11.py`, `shot12.py`, `shot13.py`, `space.py`, `moonworld.py` | 11 finished; 12 and 13 on the farm for the last time |
+| 11 Moon rocket, 12 orbit, 13 starship | `shot11.py`, `shot12.py`, `shot13.py`, `space.py`, `moonworld.py` | Finished |
 | 14 glove, 15 face in the visor | `shot14.py`, `shot15.py`, `astronaut.py` | Finished |
-| 16 astronaut's throw | `shot16.py`, `astro_motion.py` | First half finished; second half on the farm for the last time |
+| 16 astronaut's throw | `shot16.py`, `astro_motion.py` | Finished |
 | 17 the stone alone, title | `shot17.py` | Finished |
 | Sound | `sound.py`, `score.py` | Made from noise and tones; levels measured, never heard by the maker |
 

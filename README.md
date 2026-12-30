@@ -2,7 +2,7 @@
 
 A man at dawn throws a stone at the Moon. The throw takes 300,000 years to arrive.
 
-**The film, `evolution_remake.mp4`, is added here as soon as its last pictures are in** (1 min 18 s, 1920x1080 with a 2.39:1 picture, 24 fps, with sound)
+**[Watch the film](evolution_remake.mp4)** (1 min 18 s, 1920x1080 with a 2.39:1 picture, 24 fps, with sound)
 
 The stone becomes a spear, an arrow, a cannonball, a bullet, a fighter plane, a jet, a Moon rocket, an orbital stage and a
 starship, each flying through its own age, until somebody on another world picks up a pale banded stone and throws it back
